@@ -78,18 +78,23 @@
               <div class="flex items-center gap-2">
                 <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">開士機雲端預約系統</h1>
                 <!-- Live Sync Badge -->
-                <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="syncStatusDot"></span>
-                  <span id="syncStatusText">就緒</span>
+                <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+                  <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping" id="syncStatusDot"></span>
+                  <span id="syncStatusText">連線中...</span>
                 </span>
               </div>
               <p class="text-xs text-slate-400 mt-0.5 truncate" id="siteNameDisplay">啟德發展區 1B2 地盤 | 物料升降機調度</p>
             </div>
           </div>
 
-          <!-- Right Side: Direct Booking Mode Pill + Foreman Mode Pill -->
+          <!-- Right Side: Direct Booking Mode Pill + Manual Sync + Foreman Mode Pill -->
           <div class="flex items-center gap-2 shrink-0">
-            <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+            <button type="button" onclick="manualSyncNow()" title="立即同步最新排期" class="px-2.5 py-2 rounded-xl text-xs font-extrabold border border-slate-700 bg-slate-800 hover:bg-slate-700 text-emerald-300 flex items-center gap-1.5 active:scale-95 transition cursor-pointer">
+              <i class="fa-solid fa-arrows-rotate" id="manualSyncIcon"></i>
+              <span class="hidden sm:inline">同步</span>
+            </button>
+
+            <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
               <i class="fa-solid fa-bolt text-emerald-400"></i>
               <span>免登入即時預約模式</span>
             </span>
@@ -323,7 +328,7 @@
           <div class="flex items-center justify-between">
             <span class="text-slate-600 font-bold flex items-center gap-1.5" id="footerSyncLabel">
               <i class="fa-solid fa-cloud text-emerald-500"></i>
-              即時排期系統運作正常
+              Cloudflare D1 雲端即時同步已啟用
             </span>
             <button type="button" onclick="openForemanModal()" class="text-amber-600 hover:text-amber-700 font-extrabold underline underline-offset-2">
               管工管理設定
@@ -451,9 +456,7 @@
                 <option value="遠東">
                 <option value="德恆">
                 <option value="馬良">
-                <option value="德恆">
                 <option value="金耀">
-                <option value="盈家">
               </datalist>
             </div>
             <div>
@@ -644,7 +647,7 @@
           開啟「管工管理模式」後，可修改或取消<strong>任何判頭</strong>的預約排期、鎖定檢查/維修時段，以及管理機組運作狀態。
         </p>
 
-        <!-- Unlock Section (Shown when locked - strictly NO password hints) -->
+        <!-- Unlock Section -->
         <div id="foremanUnlockSection" class="space-y-3">
           <div>
             <label for="foremanPinInput" class="block text-xs font-bold text-slate-700 mb-1">請輸入管工密碼</label>
@@ -656,7 +659,7 @@
           </button>
         </div>
 
-        <!-- Active Section (Shown when unlocked) -->
+        <!-- Active Section -->
         <div id="foremanActiveSection" class="hidden space-y-4">
           <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl flex items-center justify-between">
             <span class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
@@ -705,37 +708,10 @@
   <!-- Toast Notification Banner -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ==================== APPLICATION SCRIPT (CLOUD + LOCAL FALLBACK) ==================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth,
-      signInAnonymously,
-      signInWithCustomToken,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      setDoc,
-      collection,
-      onSnapshot,
-      runTransaction
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // --- GLOBAL ENVIRONMENT VARIABLES ---
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hk-hoist-booking-default';
-    let firebaseConfig = null;
-    try {
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-      }
-    } catch (e) {
-      firebaseConfig = null;
-    }
-    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
+  <!-- ==================== APPLICATION SCRIPT (CLOUDFLARE D1 + LOCAL FALLBACK) ==================== -->
+  <script>
     // --- CONSTANTS ---
+    const SYNC_API_URL = '/api/sync';
     const TIME_SLOTS = [
       '07:00', '07:30',
       '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
@@ -772,16 +748,12 @@
     }
 
     // --- APPLICATION STATE ---
-    let app = null;
-    let auth = null;
-    let db = null;
     let useCloud = false;
-    let unsubSettings = null;
-    let unsubBookings = null;
+    let isSyncing = false;
+    let syncTimer = null;
     const localDeviceId = getLocalDeviceId();
 
     let state = {
-      user: null,
       lastUsedContractor: null,
       unlockedBookingIds: new Set(),
       isForeman: false,
@@ -793,7 +765,7 @@
       bookings: []
     };
 
-    // --- LOCAL STORAGE PERSISTENCE (OFFLINE / STANDALONE MODE) ---
+    // --- LOCAL STORAGE PERSISTENCE (BACKUP) ---
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -822,50 +794,117 @@
       }
     }
 
-    // --- INITIALIZE BACKEND (CLOUD OR LOCAL FALLBACK) ---
-    async function initBackend() {
-      loadLocalState();
-      renderAll();
-
-      if (!firebaseConfig || !firebaseConfig.apiKey) {
-        useCloud = false;
-        updateSyncBadge('local', '本機即時模式');
-        document.getElementById('footerSyncLabel').innerHTML = `<i class="fa-solid fa-mobile-screen-button text-emerald-500"></i> 獨立網頁即時排期模式`;
-        document.getElementById('footerUidDisplay').textContent = `免登入直接預約模式 • 裝置編號：${localDeviceId}`;
-        return;
-      }
+    // --- CLOUDFLARE D1 SYNC ENGINE ---
+    async function fetchCloudState(silent = true) {
+      if (isSyncing) return null;
+      isSyncing = true;
+      const syncIcon = document.getElementById('manualSyncIcon');
+      if (syncIcon) syncIcon.classList.add('fa-spin');
 
       try {
-        app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
+        const res = await fetch(`${SYNC_API_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remote = await res.json();
 
-        onAuthStateChanged(auth, (user) => {
-          state.user = user;
-          if (user) {
-            useCloud = true;
-            document.getElementById('footerSyncLabel').innerHTML = `<i class="fa-solid fa-cloud text-emerald-500"></i> 雲端資料庫即時同步已啟用`;
-            document.getElementById('footerUidDisplay').textContent = `免登入即時連線 • 裝置識別碼：${user.uid}`;
-            startFirestoreListeners();
-          } else {
-            stopFirestoreListeners();
+        useCloud = true;
+        updateSyncBadge('live', '雲端即時同步中');
+        document.getElementById('footerSyncLabel').innerHTML = `<i class="fa-solid fa-cloud text-emerald-500"></i> Cloudflare D1 雲端即時同步已啟用`;
+        document.getElementById('footerUidDisplay').textContent = `免登入直接預約模式 • 裝置編號：${localDeviceId}`;
+
+        if (remote && typeof remote === 'object' && Array.isArray(remote.hoists) && remote.hoists.length > 0) {
+          state.siteName = remote.siteName || state.siteName;
+          state.hoists = remote.hoists;
+          state.bookings = Array.isArray(remote.bookings) ? remote.bookings : [];
+          if (remote.foremanPin) state.foremanPin = String(remote.foremanPin);
+
+          if (!state.hoists.some(h => h.id === state.selectedHoistId)) {
+            state.selectedHoistId = state.hoists[0].id;
           }
-        });
-
-        if (initialAuthToken) {
-          await signInWithCustomToken(auth, initialAuthToken);
-        } else {
-          await signInAnonymously(auth);
+          saveLocalState();
+          renderAll();
+          return remote;
+        } else if (remote === null) {
+          // Initialize empty cloud database with current state
+          await pushCloudState(true);
+          return state;
         }
+        return remote;
       } catch (err) {
-        console.warn('Cloud init fallback to local:', err);
+        console.warn('Cloudflare D1 fetch fallback to local:', err);
         useCloud = false;
-        updateSyncBadge('local', '本機即時模式');
+        updateSyncBadge('local', '本機備援模式');
+        document.getElementById('footerSyncLabel').innerHTML = `<i class="fa-solid fa-mobile-screen-button text-amber-500"></i> 本機備援模式（未偵測到雲端資料庫綁定）`;
+        if (!silent) {
+          showToast('未能連接 Cloudflare D1，請確認 Settings > Bindings 已綁定 DB', 'warning');
+        }
+        return null;
+      } finally {
+        isSyncing = false;
+        if (syncIcon) syncIcon.classList.remove('fa-spin');
       }
     }
 
+    async function pushCloudState(silent = false) {
+      saveLocalState();
+      const payload = {
+        siteName: state.siteName,
+        hoists: state.hoists,
+        bookings: state.bookings,
+        foremanPin: state.foremanPin,
+        updatedAt: Date.now()
+      };
+
+      try {
+        const res = await fetch(SYNC_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data && data.error) throw new Error(data.error);
+
+        useCloud = true;
+        updateSyncBadge('live', '雲端即時同步中');
+        return true;
+      } catch (err) {
+        console.error('Cloudflare D1 save error:', err);
+        useCloud = false;
+        updateSyncBadge('local', '本機備援模式');
+        if (!silent) {
+          showToast('資料已暫存本機，但雲端同步失敗（請檢查 D1 綁定）', 'warning');
+        }
+        return false;
+      }
+    }
+
+    window.manualSyncNow = async function () {
+      updateSyncBadge('syncing', '同步中...');
+      const res = await fetchCloudState(false);
+      if (res) {
+        showToast('已同步最新雲端排期表', 'success');
+      }
+    };
+
+    async function initBackend() {
+      loadLocalState();
+      renderAll();
+      updateSyncBadge('syncing', '連線中...');
+      await fetchCloudState(true);
+
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        // Skip background poll while modal is open so user input is never interrupted
+        const bookingModalOpen = !document.getElementById('bookingModal').classList.contains('hidden');
+        const hoistModalOpen = !document.getElementById('hoistModal').classList.contains('hidden');
+        if (!bookingModalOpen && !hoistModalOpen) {
+          fetchCloudState(true);
+        }
+      }, 10000);
+    }
+
     function getCurrentActorId() {
-      return (state.user && state.user.uid) ? state.user.uid : localDeviceId;
+      return localDeviceId;
     }
 
     // --- QUICK FILL / CLEAR HELPERS FOR BOOKING FORM ---
@@ -904,74 +943,6 @@
       }
     };
 
-    // --- FIRESTORE REAL-TIME LISTENERS ---
-    function startFirestoreListeners() {
-      if (!state.user || !db) return;
-      stopFirestoreListeners();
-      updateSyncBadge('syncing', '雲端同步中...');
-
-      const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
-      unsubSettings = onSnapshot(
-        settingsDocRef,
-        async (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            if (data.siteName) state.siteName = data.siteName;
-            if (Array.isArray(data.hoists) && data.hoists.length > 0) {
-              state.hoists = data.hoists;
-            }
-            if (data.foremanPin) {
-              state.foremanPin = String(data.foremanPin);
-            }
-            if (!state.hoists.some(h => h.id === state.selectedHoistId) && state.hoists.length > 0) {
-              state.selectedHoistId = state.hoists[0].id;
-            }
-          } else {
-            try {
-              await setDoc(settingsDocRef, {
-                siteName: state.siteName,
-                hoists: DEFAULT_HOISTS,
-                foremanPin: '8888',
-                updatedAt: Date.now()
-              });
-            } catch (initErr) {
-              console.error('Init settings error:', initErr);
-            }
-          }
-          saveLocalState();
-          renderAll();
-        },
-        (err) => {
-          console.error('Settings snapshot error:', err);
-          updateSyncBadge('local', '本機即時模式');
-        }
-      );
-
-      const bookingsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'hoist_bookings');
-      unsubBookings = onSnapshot(
-        bookingsColRef,
-        (querySnap) => {
-          const items = [];
-          querySnap.forEach((docItem) => {
-            items.push({ id: docItem.id, ...docItem.data() });
-          });
-          state.bookings = items;
-          saveLocalState();
-          updateSyncBadge('live', '雲端即時同步中');
-          renderAll();
-        },
-        (err) => {
-          console.error('Bookings snapshot error:', err);
-          updateSyncBadge('local', '本機即時模式');
-        }
-      );
-    }
-
-    function stopFirestoreListeners() {
-      if (unsubSettings) { unsubSettings(); unsubSettings = null; }
-      if (unsubBookings) { unsubBookings(); unsubBookings = null; }
-    }
-
     function updateSyncBadge(status, text) {
       const badge = document.getElementById('syncStatusBadge');
       const dot = document.getElementById('syncStatusDot');
@@ -979,19 +950,19 @@
       if (!badge || !dot || !label) return;
       label.textContent = text;
 
-      if (status === 'live' || status === 'local') {
+      if (status === 'live') {
         badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-      } else if (status === 'syncing') {
+      } else if (status === 'syncing' || status === 'local') {
         badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        dot.className = status === 'syncing' ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping' : 'w-2 h-2 rounded-full bg-amber-400';
       } else {
         badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0';
         dot.className = 'w-2 h-2 rounded-full bg-rose-400';
       }
     }
 
-    // --- FOREMAN ADMIN MODE (WORKS IN ALL ENVIRONMENTS, ZERO HINTS) ---
+    // --- FOREMAN ADMIN MODE ---
     window.openForemanModal = function () {
       const pinInput = document.getElementById('foremanPinInput');
       const errMsg = document.getElementById('foremanErrorMsg');
@@ -1054,19 +1025,11 @@
         return;
       }
 
+      await fetchCloudState(true);
       state.foremanPin = newPin;
-      saveLocalState();
       if (newPinInput) newPinInput.value = '';
-
-      if (useCloud && state.user && db) {
-        try {
-          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
-          await setDoc(settingsDocRef, { foremanPin: newPin }, { merge: true });
-        } catch (err) {
-          console.warn('Cloud pin update skipped:', err);
-        }
-      }
-      showToast('管工密碼已更新', 'success');
+      await pushCloudState(false);
+      showToast('管工密碼已更新並同步至雲端', 'success');
     };
 
     function updateForemanUI() {
@@ -1216,26 +1179,17 @@
         return;
       }
 
-      const updatedHoists = state.hoists.map(h => {
+      await fetchCloudState(true);
+      state.hoists = state.hoists.map(h => {
         if (h.id === state.selectedHoistId) {
           return { ...h, status: h.status === 'OPERATIONAL' ? 'MAINTENANCE' : 'OPERATIONAL' };
         }
         return h;
       });
 
-      state.hoists = updatedHoists;
-      saveLocalState();
       renderAll();
-
-      if (useCloud && state.user && db) {
-        try {
-          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
-          await setDoc(settingsDocRef, { hoists: updatedHoists, updatedAt: Date.now() }, { merge: true });
-        } catch (err) {
-          console.warn('Cloud status sync warning:', err);
-        }
-      }
-      showToast('已更新機組狀態', 'success');
+      await pushCloudState(false);
+      showToast('已更新機組狀態並同步至雲端', 'success');
     };
 
     function renderKPIs() {
@@ -1545,7 +1499,7 @@
       });
     }
 
-    // --- BOOKING MODAL & SAVE LOGIC (CLOUD + LOCAL) ---
+    // --- BOOKING MODAL & SAVE LOGIC (CLOUDFLARE D1) ---
     window.setFormBookingType = function (type) {
       document.getElementById('bookingType').value = type;
       const bBtn = document.getElementById('typeBookingBtn');
@@ -1781,69 +1735,39 @@
         payload.createdByName = '管工 / 機電維修';
       }
 
-      // Conflict check
-      const conflict = state.bookings.find(existing => {
-        if (existing.id === bookingDocId) return false;
-        if (existing.date !== date || existing.hoistId !== hoistId) return false;
-        const exStart = timeToMinutes(existing.startTime);
-        const exEnd = timeToMinutes(existing.endTime);
-        return startMins < exEnd && endMins > exStart;
-      });
-
-      if (conflict) {
-        const conflictOwner = conflict.type === 'MAINTENANCE'
-          ? `檢查/維修 (${conflict.maintReason})`
-          : `${conflict.subcontractor} (${conflict.trade})`;
-        showFormError(`時段衝突！該時段剛已被「${conflictOwner}」預約 (${conflict.startTime}-${conflict.endTime})。`);
-        return;
-      }
-
       const submitBtn = document.getElementById('saveBookingSubmitBtn');
       submitBtn.disabled = true;
-      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>儲存中...`;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>同步中...`;
 
       try {
-        if (useCloud && state.user && db) {
-          const lockDocId = `${date}_${hoistId}`;
-          const lockRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_locks', lockDocId);
-          const bookingRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_bookings', bookingDocId);
+        // Pull latest cloud state first to avoid race condition
+        await fetchCloudState(true);
 
-          await runTransaction(db, async (transaction) => {
-            const lockSnap = await transaction.get(lockRef);
-            let slotsMap = lockSnap.exists() ? (lockSnap.data().slots || {}) : {};
+        // Conflict check against latest bookings
+        const conflict = state.bookings.find(existing => {
+          if (existing.id === bookingDocId) return false;
+          if (existing.date !== date || existing.hoistId !== hoistId) return false;
+          const exStart = timeToMinutes(existing.startTime);
+          const exEnd = timeToMinutes(existing.endTime);
+          return startMins < exEnd && endMins > exStart;
+        });
 
-            for (const [slotKey, ownerBookingId] of Object.entries(slotsMap)) {
-              if (ownerBookingId === bookingDocId) {
-                delete slotsMap[slotKey];
-              }
-            }
-
-            const requestedSlots = [];
-            for (let m = startMins; m < endMins; m += 30) {
-              const sKey = minutesToTime(m);
-              if (slotsMap[sKey] && slotsMap[sKey] !== bookingDocId) {
-                throw new Error('SLOT_TAKEN');
-              }
-              requestedSlots.push(sKey);
-            }
-
-            requestedSlots.forEach(sKey => {
-              slotsMap[sKey] = bookingDocId;
-            });
-
-            transaction.set(lockRef, { slots: slotsMap, updatedAt: Date.now() }, { merge: true });
-            transaction.set(bookingRef, payload);
-          });
+        if (conflict) {
+          const conflictOwner = conflict.type === 'MAINTENANCE'
+            ? `檢查/維修 (${conflict.maintReason})`
+            : `${conflict.subcontractor} (${conflict.trade})`;
+          showFormError(`時段衝突！該時段剛已被「${conflictOwner}」預約 (${conflict.startTime}-${conflict.endTime})。`);
+          return;
         }
 
-        // Always update local state immediately
         const idx = state.bookings.findIndex(b => b.id === bookingDocId);
         if (idx >= 0) {
           state.bookings[idx] = payload;
         } else {
           state.bookings.push(payload);
         }
-        saveLocalState();
+
+        const synced = await pushCloudState(false);
 
         state.selectedDate = date;
         state.selectedHoistId = hoistId;
@@ -1851,14 +1775,12 @@
 
         closeBookingModal();
         renderAll();
-        showToast(id ? '已更新預約排期！' : '預約成功！排期表已即時更新。', 'success');
+        if (synced) {
+          showToast(id ? '已更新預約並同步至雲端！' : '預約成功！全場排期表已即時更新。', 'success');
+        }
       } catch (err) {
         console.error('Booking save error:', err);
-        if (err.message === 'SLOT_TAKEN') {
-          showFormError('手慢一步！該時段剛被其他判頭搶先預約，時間表已為你刷新。');
-        } else {
-          showFormError('儲存失敗，請稍後再試。');
-        }
+        showFormError('儲存失敗，請稍後再試。');
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = `<i class="fa-solid fa-check mr-1"></i>確認儲存`;
@@ -1879,28 +1801,10 @@
       }
 
       try {
-        if (useCloud && state.user && db) {
-          const lockDocId = `${b.date}_${b.hoistId}`;
-          const lockRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_locks', lockDocId);
-          const bookingRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_bookings', id);
-
-          await runTransaction(db, async (transaction) => {
-            const lockSnap = await transaction.get(lockRef);
-            if (lockSnap.exists()) {
-              const slotsMap = lockSnap.data().slots || {};
-              for (const [sKey, ownerId] of Object.entries(slotsMap)) {
-                if (ownerId === id) {
-                  delete slotsMap[sKey];
-                }
-              }
-              transaction.set(lockRef, { slots: slotsMap, updatedAt: Date.now() }, { merge: true });
-            }
-            transaction.delete(bookingRef);
-          });
-        }
-
+        await fetchCloudState(true);
         state.bookings = state.bookings.filter(item => item.id !== id);
-        saveLocalState();
+        await pushCloudState(false);
+
         closeBookingModal();
         renderAll();
         showToast('已取消該項預約並釋出時段', 'info');
@@ -1925,19 +1829,11 @@
     window.saveSiteName = async function () {
       const val = document.getElementById('editSiteNameInput').value.trim();
       if (!val) return;
+      await fetchCloudState(true);
       state.siteName = val;
-      saveLocalState();
       renderAll();
-
-      if (useCloud && state.user && db) {
-        try {
-          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
-          await setDoc(settingsDocRef, { siteName: val, updatedAt: Date.now() }, { merge: true });
-        } catch (err) {
-          console.warn('Cloud siteName sync warning:', err);
-        }
-      }
-      showToast('地盤名稱已更新', 'success');
+      await pushCloudState(false);
+      showToast('地盤名稱已更新並同步至雲端', 'success');
     };
 
     function renderManageHoistList() {
@@ -1972,6 +1868,7 @@
         return;
       }
 
+      await fetchCloudState(true);
       const newHoist = {
         id: 'h_' + Date.now(),
         name,
@@ -1980,25 +1877,15 @@
         status: 'OPERATIONAL'
       };
 
-      const updatedHoists = [...state.hoists, newHoist];
-      state.hoists = updatedHoists;
-      saveLocalState();
-
+      state.hoists = [...state.hoists, newHoist];
       document.getElementById('newHoistName').value = '';
       document.getElementById('newHoistCapacity').value = '';
       document.getElementById('newHoistFloors').value = '';
       renderManageHoistList();
       renderAll();
 
-      if (useCloud && state.user && db) {
-        try {
-          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
-          await setDoc(settingsDocRef, { hoists: updatedHoists, updatedAt: Date.now() }, { merge: true });
-        } catch (err) {
-          console.warn('Cloud add hoist sync warning:', err);
-        }
-      }
-      showToast(`已新增「${name}」`, 'success');
+      await pushCloudState(false);
+      showToast(`已新增「${name}」並同步至雲端`, 'success');
     };
 
     window.removeHoist = async function (hoistId) {
@@ -2008,24 +1895,16 @@
         return;
       }
 
-      const updatedHoists = state.hoists.filter(h => h.id !== hoistId);
-      state.hoists = updatedHoists;
+      await fetchCloudState(true);
+      state.hoists = state.hoists.filter(h => h.id !== hoistId);
       if (state.selectedHoistId === hoistId) {
-        state.selectedHoistId = updatedHoists[0].id;
+        state.selectedHoistId = state.hoists[0].id;
       }
-      saveLocalState();
       renderManageHoistList();
       renderAll();
 
-      if (useCloud && state.user && db) {
-        try {
-          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
-          await setDoc(settingsDocRef, { hoists: updatedHoists, updatedAt: Date.now() }, { merge: true });
-        } catch (err) {
-          console.warn('Cloud remove hoist sync warning:', err);
-        }
-      }
-      showToast('已移除開士機', 'info');
+      await pushCloudState(false);
+      showToast('已移除開士機並同步至雲端', 'info');
     };
 
     // --- WHATSAPP SCHEDULE GENERATOR & CLIPBOARD ---
