@@ -598,10 +598,10 @@
 
         <hr class="border-slate-100" />
 
-        <!-- Existing Hoists List -->
+        <!-- Existing Hoists List (Supports Edit Name, Capacity, Floors) -->
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-2">現有開士機列表</label>
-          <div id="manageHoistList" class="space-y-2 max-h-48 overflow-y-auto">
+          <label class="block text-xs font-bold text-slate-700 mb-2">現有開士機列表（可修改名稱及載重）</label>
+          <div id="manageHoistList" class="space-y-2.5 max-h-60 overflow-y-auto pr-0.5">
           </div>
         </div>
 
@@ -751,6 +751,7 @@
     let useCloud = false;
     let isSyncing = false;
     let syncTimer = null;
+    let editingHoistId = null;
     const localDeviceId = getLocalDeviceId();
 
     let state = {
@@ -824,7 +825,6 @@
           renderAll();
           return remote;
         } else if (remote === null) {
-          // Initialize empty cloud database with current state
           await pushCloudState(true);
           return state;
         }
@@ -894,7 +894,6 @@
 
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => {
-        // Skip background poll while modal is open so user input is never interrupted
         const bookingModalOpen = !document.getElementById('bookingModal').classList.contains('hidden');
         const hoistModalOpen = !document.getElementById('hoistModal').classList.contains('hidden');
         if (!bookingModalOpen && !hoistModalOpen) {
@@ -1740,10 +1739,8 @@
       submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>同步中...`;
 
       try {
-        // Pull latest cloud state first to avoid race condition
         await fetchCloudState(true);
 
-        // Conflict check against latest bookings
         const conflict = state.bookings.find(existing => {
           if (existing.id === bookingDocId) return false;
           if (existing.date !== date || existing.hoistId !== hoistId) return false;
@@ -1814,8 +1811,9 @@
       }
     };
 
-    // --- HOIST & SITE SETTINGS MODAL ---
+    // --- HOIST & SITE SETTINGS MODAL (SUPPORTS EDITING EXISTING HOISTS) ---
     window.openHoistModal = function () {
+      editingHoistId = null;
       document.getElementById('editSiteNameInput').value = state.siteName;
       document.getElementById('hoistModalForemanNotice').classList.toggle('hidden', state.isForeman);
       renderManageHoistList();
@@ -1823,6 +1821,7 @@
     };
 
     window.closeHoistModal = function () {
+      editingHoistId = null;
       document.getElementById('hoistModal').classList.add('hidden');
     };
 
@@ -1836,24 +1835,102 @@
       showToast('地盤名稱已更新並同步至雲端', 'success');
     };
 
+    window.startEditHoist = function (hoistId) {
+      if (!state.isForeman) {
+        showToast('修改開士機資料需要先解鎖「管工管理模式」', 'warning');
+        return;
+      }
+      editingHoistId = hoistId;
+      renderManageHoistList();
+    };
+
+    window.cancelEditHoist = function () {
+      editingHoistId = null;
+      renderManageHoistList();
+    };
+
+    window.saveEditHoist = async function (hoistId) {
+      if (!state.isForeman) {
+        showToast('修改開士機資料需要先解鎖「管工管理模式」', 'warning');
+        return;
+      }
+      const nameInput = document.getElementById(`editHoistName_${hoistId}`);
+      const capInput = document.getElementById(`editHoistCap_${hoistId}`);
+      const floorsInput = document.getElementById(`editHoistFloors_${hoistId}`);
+
+      const newName = nameInput ? nameInput.value.trim() : '';
+      const newCap = capInput ? capInput.value.trim() : '';
+      const newFloors = floorsInput ? floorsInput.value.trim() : '';
+
+      if (!newName) {
+        showToast('開士機名稱不能為空', 'warning');
+        return;
+      }
+
+      await fetchCloudState(true);
+      state.hoists = state.hoists.map(h => {
+        if (h.id === hoistId) {
+          return {
+            ...h,
+            name: newName,
+            capacity: newCap || h.capacity || '2,000 kg',
+            floors: newFloors || h.floors || 'G/F - 30/F'
+          };
+        }
+        return h;
+      });
+
+      editingHoistId = null;
+      renderManageHoistList();
+      renderAll();
+      await pushCloudState(false);
+      showToast(`已更新「${newName}」資料並同步至雲端`, 'success');
+    };
+
     function renderManageHoistList() {
       const container = document.getElementById('manageHoistList');
       container.innerHTML = '';
 
       state.hoists.forEach(h => {
         const div = document.createElement('div');
-        div.className = 'flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs';
-        div.innerHTML = `
-          <div>
-            <p class="font-extrabold text-slate-900">${h.name}</p>
-            <p class="text-slate-500 mt-0.5">${h.capacity} | ${h.floors}</p>
-          </div>
-          ${state.hoists.length > 1 ? `
-            <button type="button" onclick="removeHoist('${h.id}')" class="text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold transition">
-              移除
-            </button>
-          ` : `<span class="text-slate-400 px-2">預設機組</span>`}
-        `;
+        div.className = 'p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs';
+
+        if (editingHoistId === h.id) {
+          div.innerHTML = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-amber-700">修改機組資料</span>
+              </div>
+              <input type="text" id="editHoistName_${h.id}" value="${h.name.replace(/"/g, '&quot;')}" placeholder="機組名稱" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="editHoistCap_${h.id}" value="${(h.capacity || '').replace(/"/g, '&quot;')}" placeholder="載重 (如: 2,000 kg)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <input type="text" id="editHoistFloors_${h.id}" value="${(h.floors || '').replace(/"/g, '&quot;')}" placeholder="樓層 (如: G/F - 30/F)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div class="flex justify-end gap-1.5 pt-1">
+                <button type="button" onclick="cancelEditHoist()" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold transition">取消</button>
+                <button type="button" onclick="saveEditHoist('${h.id}')" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition">儲存</button>
+              </div>
+            </div>
+          `;
+        } else {
+          div.classList.add('flex', 'items-center', 'justify-between', 'gap-2');
+          div.innerHTML = `
+            <div class="min-w-0">
+              <p class="font-extrabold text-slate-900 truncate">${h.name}</p>
+              <p class="text-slate-500 mt-0.5">${h.capacity} | ${h.floors}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="startEditHoist('${h.id}')" class="text-amber-700 hover:bg-amber-100 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg font-bold transition">
+                修改
+              </button>
+              ${state.hoists.length > 1 ? `
+                <button type="button" onclick="removeHoist('${h.id}')" class="text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold transition">
+                  移除
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }
         container.appendChild(div);
       });
     }
