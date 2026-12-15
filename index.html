@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>地盤開士機雲端多人預約系統 | Material Hoist Live Booking</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            site: {
+              dark: '#0f172a',
+              navy: '#1e293b',
+              amber: '#f59e0b',
+              orange: '#ea580c',
+              yellow: '#facc15',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f59e0b,
+        #f59e0b 10px,
+        #1e293b 10px,
+        #1e293b 20px
+      );
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- Top Industrial Hazard Accent Bar -->
+  <div class="h-1.5 w-full hazard-stripe"></div>
+
+  <!-- Main Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col gap-3">
+        <!-- Top Row: Brand + Mode Badge & Foreman Mode -->
+        <div class="flex items-center justify-between gap-2">
+          <!-- Brand / Site Title -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="bg-amber-500 text-slate-950 p-2 sm:p-2.5 rounded-xl shadow-md flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-elevator text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">開士機雲端預約系統</h1>
+                <!-- Live Sync Badge -->
+                <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="syncStatusDot"></span>
+                  <span id="syncStatusText">就緒</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 truncate" id="siteNameDisplay">啟德發展區 1B2 地盤 | 物料升降機調度</p>
+            </div>
+          </div>
+
+          <!-- Right Side: Direct Booking Mode Pill + Foreman Mode Pill -->
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+              <i class="fa-solid fa-bolt text-emerald-400"></i>
+              <span>免登入即時預約模式</span>
+            </span>
+
+            <!-- Foreman Mode Toggle Button -->
+            <button type="button" onclick="openForemanModal()" id="foremanModeBadgeBtn" class="px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 active:scale-95 cursor-pointer">
+              <i class="fa-solid fa-shield-halved text-slate-400" id="foremanIcon"></i>
+              <span id="foremanBtnText">管工模式</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Second Row: Date Controls & Primary Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+          <!-- Date Navigation -->
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 flex-1 sm:flex-initial justify-between sm:justify-start">
+            <button type="button" onclick="changeDate(-1)" title="前一日" class="p-2 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition">
+              <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+            <div class="flex items-center gap-1.5 px-2">
+              <i class="fa-regular fa-calendar text-amber-400 text-sm"></i>
+              <input type="date" id="dateSelector" onchange="onDateChange(this.value)" class="bg-transparent text-white text-sm font-semibold focus:outline-none cursor-pointer [color-scheme:dark]" />
+            </div>
+            <button type="button" onclick="changeDate(1)" title="下一日" class="p-2 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition">
+              <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+            <div class="flex items-center gap-1 ml-1">
+              <button type="button" onclick="setRelativeDate(0)" class="px-2.5 py-1 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-amber-300 rounded-lg transition">
+                今天
+              </button>
+              <button type="button" onclick="setRelativeDate(1)" class="px-2.5 py-1 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg transition">
+                明天
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button type="button" onclick="openBookingModal()" class="flex-1 sm:flex-initial bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>新增預約</span>
+            </button>
+
+            <button type="button" onclick="openHoistModal()" title="機組與地盤設定" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-gear text-amber-400"></i>
+              <span>機組與設定</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Hoist Selector Tabs & Status Toggle -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Hoist Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0" id="hoistTabsContainer">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+        <!-- Selected Hoist Status & Quick Controls -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500">機組狀態：</span>
+            <button type="button" id="hoistStatusBtn" onclick="toggleCurrentHoistStatus()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-xs">
+              <!-- Rendered dynamically -->
+            </button>
+          </div>
+          <div class="text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl font-semibold" id="hoistSpecBadge">
+            載重: 2,000 kg | 服務樓層: G/F - 32/F
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Card 1 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-clipboard-list text-lg"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500">本機當日預約</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span class="text-2xl font-extrabold text-slate-900" id="statTotalBookings">0</span>
+            <span class="text-xs font-medium text-slate-400">宗</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-clock text-lg"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500">已排期時數</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span class="text-2xl font-extrabold text-slate-900" id="statBookedHours">0</span>
+            <span class="text-xs font-medium text-slate-400">小時</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-fire text-lg"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500">全場繁忙時段</p>
+          <p class="text-sm sm:text-base font-extrabold text-slate-900 mt-1" id="statPeakHours">暫無</p>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-circle-check text-lg"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-500">剩餘可預約時段</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span class="text-2xl font-extrabold text-emerald-600" id="statAvailableSlots">24</span>
+            <span class="text-xs font-medium text-slate-400">節 (半小時)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Split View -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column (7 cols): Interactive Time-Slot Schedule Grid -->
+      <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Schedule Header & Legend -->
+        <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-calendar-day text-amber-500"></i>
+                <span id="scheduleTitle">1號開士機 - A座 - 時段排期表</span>
+              </h2>
+              <span class="text-[11px] font-extrabold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
+                <i class="fa-regular fa-clock mr-1 text-amber-600"></i>運作時間：07:00 - 19:00
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">點擊「可預約」時段即時落單，或點擊已預約項目查看聯絡電話/修改</p>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>可預約
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded-lg">
+              <span class="w-2 h-2 rounded-full bg-blue-600"></span>已預約
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-rose-700 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>檢查/維修
+            </span>
+          </div>
+        </div>
+
+        <!-- Time Slots Container -->
+        <div class="divide-y divide-slate-100 max-h-[700px] overflow-y-auto" id="timeSlotGrid">
+          <!-- Rendered dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- Right Column (5 cols): WhatsApp Export & Daily Booking List -->
+      <section class="lg:col-span-5 space-y-5">
+
+        <!-- WhatsApp Export Card -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-slate-800">
+          <div>
+            <h3 class="text-base font-extrabold flex items-center gap-2 text-white">
+              <i class="fa-brands fa-whatsapp text-emerald-400 text-xl"></i>
+              地盤 WhatsApp 群組排期表
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">自動彙整當日全場開士機最新排期，一鍵複製即可貼上群組通知所有判頭。</p>
+          </div>
+
+          <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
+            <button type="button" onclick="copyWhatsAppSchedule()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 text-sm transition">
+              <i class="fa-regular fa-copy"></i>
+              <span>一鍵複製 WhatsApp 排期表</span>
+            </button>
+            <button type="button" onclick="previewWhatsAppModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold py-2.5 px-3.5 rounded-xl text-sm flex items-center justify-center gap-1.5 transition">
+              <i class="fa-regular fa-eye"></i>
+              <span>預覽</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Daily Booking List with Filters -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-200 bg-slate-50/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-slate-600"></i>
+                當日全場預約總覽
+              </h3>
+              <span class="text-xs font-bold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full" id="filteredListCount">0 項</span>
+            </div>
+
+            <!-- Filters -->
+            <div class="grid grid-cols-2 gap-2">
+              <select id="filterHoist" onchange="renderAll()" class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="ALL">全部開士機</option>
+              </select>
+              <select id="filterSubcontractor" onchange="renderAll()" class="bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="ALL">全部判頭 / 項目</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- List Items -->
+          <div class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto p-3 space-y-2.5" id="dailyBookingList">
+            <!-- Rendered dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Storage & Foreman Info Footer -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-600 font-bold flex items-center gap-1.5" id="footerSyncLabel">
+              <i class="fa-solid fa-cloud text-emerald-500"></i>
+              即時排期系統運作正常
+            </span>
+            <button type="button" onclick="openForemanModal()" class="text-amber-600 hover:text-amber-700 font-extrabold underline underline-offset-2">
+              管工管理設定
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 break-all" id="footerUidDisplay">免登入直接預約模式</p>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL 1: BOOKING FORM & DETAIL MODAL ==================== -->
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-calendar-plus"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold" id="bookingModalTitle">新增開士機預約</h3>
+            <p class="text-[11px] text-slate-400 hidden" id="bookingCreatorBadge"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBookingModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Read-Only / Phone Verification Banner -->
+      <div id="readOnlyBanner" class="hidden bg-amber-50 border-b border-amber-200 px-5 py-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-bold text-amber-900">
+            <i class="fa-solid fa-lock text-amber-600"></i>
+            <span>此排期已鎖定，請驗證登記電話或開啟管工模式進行修改。</span>
+          </div>
+          <button type="button" onclick="closeBookingModal(); openForemanModal();" class="shrink-0 text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 px-2.5 py-1 rounded-lg transition">
+            管工解鎖
+          </button>
+        </div>
+        <!-- Phone Verification Bar -->
+        <div class="flex items-center gap-2 pt-1">
+          <input type="tel" id="verifyPhoneInput" placeholder="輸入此單登記聯絡電話以解鎖修改/取消" class="flex-1 bg-white border border-amber-300 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button type="button" onclick="verifyPhoneToUnlockBooking()" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">
+            驗證電話解鎖
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body (Scrollable Form) -->
+      <form id="bookingForm" onsubmit="handleBookingSubmit(event)" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="bookingId" />
+
+        <!-- Booking Type Toggle: Normal Booking vs Maintenance -->
+        <div id="bookingTypeSelectorWrapper">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">預約性質</label>
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button type="button" id="typeBookingBtn" onclick="setFormBookingType('BOOKING')" class="py-2 px-3 rounded-lg text-xs font-extrabold transition bg-white text-slate-900 shadow-xs">
+              <i class="fa-solid fa-boxes-stacked text-blue-600 mr-1"></i>判頭運料預約
+            </button>
+            <button type="button" id="typeMaintBtn" onclick="setFormBookingType('MAINTENANCE')" class="py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+              <i class="fa-solid fa-wrench text-rose-500 mr-1"></i>鎖定檢查 / 維修
+            </button>
+          </div>
+          <input type="hidden" id="bookingType" value="BOOKING" />
+        </div>
+
+        <!-- Date & Hoist Selection -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="formDate" class="block text-xs font-bold text-slate-700 mb-1">預約日期 <span class="text-rose-500">*</span></label>
+            <input type="date" id="formDate" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+          </div>
+          <div>
+            <label for="formHoistId" class="block text-xs font-bold text-slate-700 mb-1">選擇開士機 <span class="text-rose-500">*</span></label>
+            <select id="formHoistId" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70">
+            </select>
+          </div>
+        </div>
+
+        <!-- Start Time & End Time -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="formStartTime" class="block text-xs font-bold text-slate-700 mb-1">開始時間 <span class="text-rose-500">*</span></label>
+            <select id="formStartTime" onchange="autoAdjustEndTime()" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70">
+            </select>
+          </div>
+          <div>
+            <label for="formEndTime" class="block text-xs font-bold text-slate-700 mb-1">結束時間 <span class="text-rose-500">*</span></label>
+            <select id="formEndTime" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70">
+            </select>
+          </div>
+        </div>
+
+        <!-- Subcontractor & Trade Section -->
+        <div id="subcontractorFields" class="space-y-4">
+          <!-- Quick Fill / Clear Helper Bar for New Bookings -->
+          <div id="quickFillHelperBar" class="flex items-center justify-between bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+            <span class="text-[11px] font-bold text-slate-600">
+              <i class="fa-solid fa-pen-to-square text-amber-600 mr-1"></i>每次落單請確認分判、聯絡人及電話
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="fillLastUsedBtn" onclick="applyLastUsedContractorInfo()" class="hidden text-[11px] font-extrabold bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 px-2.5 py-1 rounded-lg shadow-2xs transition">
+                <i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1"></i>帶入上次資料
+              </button>
+              <button type="button" onclick="clearContractorInputs()" class="text-[11px] font-bold bg-white hover:bg-slate-200 text-slate-600 border border-slate-300 px-2 py-1 rounded-lg transition">
+                清空重填
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="formSubcontractor" class="block text-xs font-bold text-slate-700 mb-1">分判商 / 公司名稱 <span class="text-rose-500">*</span></label>
+              <input type="text" id="formSubcontractor" list="subcontractorPresets" placeholder="例如：金門" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+              <datalist id="subcontractorPresets">
+                <option value="金門">
+                <option value="陳橋">
+                <option value="日桂">
+                <option value="景澤">
+                <option value="天和">
+                <option value="盈家">
+                <option value="遠東">
+                <option value="德恆">
+                <option value="馬良">
+                <option value="德恆">
+                <option value="金耀">
+                <option value="盈家">
+              </datalist>
+            </div>
+            <div>
+              <label for="formTrade" class="block text-xs font-bold text-slate-700 mb-1">工種分類 <span class="text-rose-500">*</span></label>
+              <input type="text" id="formTrade" list="tradePresets" placeholder="請輸入工種（如：泥水、鋁窗、電工）" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+              <datalist id="tradePresets">
+                <option value="泥水">
+                <option value="幕牆">
+                <option value="鋁模">
+                <option value="紮鐵">
+                <option value="電燈">
+                <option value="消防">
+                <option value="冷氣">
+                <option value="棚架">
+                <option value="雜項">
+              </datalist>
+            </div>
+          </div>
+
+          <!-- Contact Person & Phone (Required Every Booking) -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="formContactName" class="block text-xs font-bold text-slate-700 mb-1">現場聯絡人 <span class="text-rose-500">*</span></label>
+              <input type="text" id="formContactName" placeholder="例如：陳師傅" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+            </div>
+            <div>
+              <label for="formContactPhone" class="block text-xs font-bold text-slate-700 mb-1">聯絡電話 <span class="text-rose-500">*</span></label>
+              <div class="flex gap-1.5">
+                <input type="tel" id="formContactPhone" placeholder="例如：91234567" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+                <a id="modalCallLink" href="#" class="hidden shrink-0 bg-emerald-500 hover:bg-emerald-600 text-white px-3 rounded-xl flex items-center justify-center shadow-xs" title="撥打電話">
+                  <i class="fa-solid fa-phone"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Material & Floor Range -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="formMaterial" class="block text-xs font-bold text-slate-700 mb-1">物料種類及數量 <span class="text-rose-500">*</span></label>
+              <input type="text" id="formMaterial" list="materialPresets" placeholder="例如：英泥沙、磚 4板" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+              <datalist id="materialPresets">
+                <option value="英泥沙、磚頭">
+                <option value="鋁模配件及頂撐">
+                <option value="棚料">
+                <option value="機電喉管及線槽">
+                <option value="清泥頭 / 建築廢料斗">
+                <option value="批盪灰料及磁磚">
+              </datalist>
+            </div>
+            <div>
+              <label for="formFloors" class="block text-xs font-bold text-slate-700 mb-1">起卸樓層 <span class="text-rose-500">*</span></label>
+              <input type="text" id="formFloors" placeholder="例如：G/F ➔ 18/F" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Maintenance Reason (Shown only if Maintenance) -->
+        <div id="maintenanceFields" class="hidden space-y-3">
+          <div>
+            <label for="formMaintReason" class="block text-xs font-bold text-slate-700 mb-1">檢查 / 維修鎖定原因 <span class="text-rose-500">*</span></label>
+            <input type="text" id="formMaintReason" list="maintPresets" placeholder="例如：每週例行安全檢查及加潤滑油" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+            <datalist id="maintPresets">
+              <option value="每週例行安全檢查及威也檢驗">
+              <option value="註冊工程師安全檢驗">
+              <option value="更換限位開關 / 層站門鎖維修">
+              <option value="加高標準節 (頂升作業)">
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Priority & Remarks -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+          <div>
+            <label for="formPriority" class="block text-xs font-bold text-slate-700 mb-1">優先次序</label>
+            <select id="formPriority" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70">
+              <option value="NORMAL">一般排期</option>
+              <option value="URGENT">🔥 急用 / 優先</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="formRemarks" class="block text-xs font-bold text-slate-700 mb-1">備註事項</label>
+            <input type="text" id="formRemarks" placeholder="例如：午飯時段緊急落料、超長物料" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-70" />
+          </div>
+        </div>
+
+        <!-- Inline Error Alert Box -->
+        <div id="formErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-start gap-2">
+          <i class="fa-solid fa-triangle-exclamation mt-0.5 text-rose-600"></i>
+          <span id="formErrorText">時間衝突提示</span>
+        </div>
+
+        <!-- Form Action Footer -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button type="button" id="deleteBookingBtn" onclick="deleteCurrentBooking()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold px-4 py-2.5 rounded-xl text-sm transition">
+            <i class="fa-regular fa-trash-can mr-1"></i>取消預約
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeBookingModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm transition">
+              關閉
+            </button>
+            <button type="submit" id="saveBookingSubmitBtn" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl shadow-md text-sm transition">
+              <i class="fa-solid fa-check mr-1"></i>確認儲存
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: HOIST & SITE SETTINGS MODAL ==================== -->
+  <div id="hoistModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-extrabold flex items-center gap-2">
+          <i class="fa-solid fa-elevator text-amber-400"></i>
+          機組與地盤設定
+        </h3>
+        <button type="button" onclick="closeHoistModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Foreman Lock Notice if not in Foreman Mode -->
+        <div id="hoistModalForemanNotice" class="hidden bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900 font-semibold flex items-center justify-between gap-2">
+          <span>建議開啟「管工管理模式」後再修改全場機組設定。</span>
+          <button type="button" onclick="closeHoistModal(); openForemanModal();" class="shrink-0 bg-amber-500 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg">解鎖</button>
+        </div>
+
+        <!-- Site Name Edit -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">地盤名稱顯示</label>
+          <div class="flex gap-2">
+            <input type="text" id="editSiteNameInput" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
+            <button type="button" onclick="saveSiteName()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">更新</button>
+          </div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <!-- Existing Hoists List -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">現有開士機列表</label>
+          <div id="manageHoistList" class="space-y-2 max-h-48 overflow-y-auto">
+          </div>
+        </div>
+
+        <!-- Add New Hoist -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+          <p class="text-xs font-extrabold text-slate-800">+ 新增開士機</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="newHoistName" placeholder="名稱 (如: 4號開士機 - C座)" class="col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+            <input type="text" id="newHoistCapacity" placeholder="載重 (如: 2,000 kg)" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+            <input type="text" id="newHoistFloors" placeholder="樓層 (如: G/F - 30/F)" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+          </div>
+          <button type="button" onclick="addNewHoist()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-2 rounded-lg text-xs transition">
+            加入機組
+          </button>
+        </div>
+
+        <!-- Quick Lock Maintenance Shortcut -->
+        <div class="pt-1">
+          <button type="button" onclick="closeHoistModal(); openBookingModal('09:00'); setFormBookingType('MAINTENANCE');" class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-wrench"></i>
+            <span>鎖定特定時段作「例行檢查 / 維修」</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: FOREMAN ADMIN MODE MODAL (NO PASSWORD HINTS) ==================== -->
+  <div id="foremanModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-extrabold flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-amber-400"></i>
+          管工管理模式
+        </h3>
+        <button type="button" onclick="closeForemanModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          開啟「管工管理模式」後，可修改或取消<strong>任何判頭</strong>的預約排期、鎖定檢查/維修時段，以及管理機組運作狀態。
+        </p>
+
+        <!-- Unlock Section (Shown when locked - strictly NO password hints) -->
+        <div id="foremanUnlockSection" class="space-y-3">
+          <div>
+            <label for="foremanPinInput" class="block text-xs font-bold text-slate-700 mb-1">請輸入管工密碼</label>
+            <input type="password" id="foremanPinInput" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockForemanMode();}" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <p id="foremanErrorMsg" class="hidden text-xs font-bold text-rose-600 mt-1.5">密碼不正確，請重新輸入。</p>
+          </div>
+          <button type="button" onclick="unlockForemanMode()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold py-2.5 rounded-xl text-sm shadow-xs transition">
+            確認解鎖
+          </button>
+        </div>
+
+        <!-- Active Section (Shown when unlocked) -->
+        <div id="foremanActiveSection" class="hidden space-y-4">
+          <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check text-emerald-600"></i>
+              管工管理模式已解鎖
+            </span>
+            <button type="button" onclick="lockForemanMode()" class="text-xs font-bold text-rose-600 hover:underline">鎖定退出</button>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+            <label for="newForemanPinInput" class="block text-xs font-bold text-slate-700">更改管工密碼</label>
+            <div class="flex gap-2">
+              <input type="password" id="newForemanPinInput" inputmode="numeric" class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold" />
+              <button type="button" onclick="updateForemanPin()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">儲存</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: WHATSAPP PREVIEW MODAL ==================== -->
+  <div id="whatsappPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-extrabold flex items-center gap-2">
+          <i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i>
+          WhatsApp 排期通知預覽
+        </h3>
+        <button type="button" onclick="closeWhatsAppModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 bg-slate-100">
+        <pre id="whatsappPreviewText" class="whitespace-pre-wrap font-sans text-xs sm:text-sm bg-white p-4 rounded-xl border border-slate-200 text-slate-800 leading-relaxed shadow-xs"></pre>
+      </div>
+      <div class="p-4 bg-white border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeWhatsAppModal()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">關閉</button>
+        <button type="button" onclick="copyWhatsAppSchedule(); closeWhatsAppModal();" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow-sm">
+          <i class="fa-regular fa-copy"></i>複製並關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT (CLOUD + LOCAL FALLBACK) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      collection,
+      onSnapshot,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- GLOBAL ENVIRONMENT VARIABLES ---
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hk-hoist-booking-default';
+    let firebaseConfig = null;
+    try {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+      }
+    } catch (e) {
+      firebaseConfig = null;
+    }
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    // --- CONSTANTS ---
+    const TIME_SLOTS = [
+      '07:00', '07:30',
+      '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+      '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+      '16:00', '16:30', '17:00', '17:30',
+      '18:00', '18:30'
+    ];
+    const START_OF_DAY = '07:00';
+    const END_OF_DAY = '19:00';
+    const LOCAL_STORAGE_KEY = 'hk_hoist_booking_data_v3';
+
+    const DEFAULT_HOISTS = [
+      { id: 'h1', name: '1號開士機 - A座', capacity: '2,000 kg', floors: 'G/F - 32/F', status: 'OPERATIONAL' },
+      { id: 'h2', name: '2號開士機 - B座', capacity: '2,000 kg', floors: 'G/F - 32/F', status: 'OPERATIONAL' },
+      { id: 'h3', name: '3號開士機 - 平台', capacity: '1,500 kg', floors: 'G/F - 5/F (Podium)', status: 'OPERATIONAL' }
+    ];
+
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getLocalDeviceId() {
+      try {
+        let devId = localStorage.getItem('hk_hoist_device_id');
+        if (!devId) {
+          devId = 'dev_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+          localStorage.setItem('hk_hoist_device_id', devId);
+        }
+        return devId;
+      } catch (e) {
+        return 'dev_session_' + Math.random().toString(36).substring(2, 7);
+      }
+    }
+
+    // --- APPLICATION STATE ---
+    let app = null;
+    let auth = null;
+    let db = null;
+    let useCloud = false;
+    let unsubSettings = null;
+    let unsubBookings = null;
+    const localDeviceId = getLocalDeviceId();
+
+    let state = {
+      user: null,
+      lastUsedContractor: null,
+      unlockedBookingIds: new Set(),
+      isForeman: false,
+      foremanPin: '8888',
+      siteName: '啟德發展區 1B2 地盤 | 物料升降機調度',
+      selectedDate: getTodayStr(),
+      selectedHoistId: 'h1',
+      hoists: JSON.parse(JSON.stringify(DEFAULT_HOISTS)),
+      bookings: []
+    };
+
+    // --- LOCAL STORAGE PERSISTENCE (OFFLINE / STANDALONE MODE) ---
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.siteName) state.siteName = parsed.siteName;
+          if (Array.isArray(parsed.hoists) && parsed.hoists.length > 0) state.hoists = parsed.hoists;
+          if (Array.isArray(parsed.bookings)) state.bookings = parsed.bookings;
+          if (parsed.foremanPin) state.foremanPin = String(parsed.foremanPin);
+        }
+      } catch (e) {
+        console.warn('Local storage read warning:', e);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          siteName: state.siteName,
+          hoists: state.hoists,
+          bookings: state.bookings,
+          foremanPin: state.foremanPin
+        }));
+      } catch (e) {
+        console.warn('Local storage write warning:', e);
+      }
+    }
+
+    // --- INITIALIZE BACKEND (CLOUD OR LOCAL FALLBACK) ---
+    async function initBackend() {
+      loadLocalState();
+      renderAll();
+
+      if (!firebaseConfig || !firebaseConfig.apiKey) {
+        useCloud = false;
+        updateSyncBadge('local', '本機即時模式');
+        document.getElementById('footerSyncLabel').innerHTML = `<i class="fa-solid fa-mobile-screen-button text-emerald-500"></i> 獨立網頁即時排期模式`;
+        document.getElementById('footerUidDisplay').textContent = `免登入直接預約模式 • 裝置編號：${localDeviceId}`;
+        return;
+      }
+
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        onAuthStateChanged(auth, (user) => {
+          state.user = user;
+          if (user) {
+            useCloud = true;
+            document.getElementById('footerSyncLabel').innerHTML = `<i class="fa-solid fa-cloud text-emerald-500"></i> 雲端資料庫即時同步已啟用`;
+            document.getElementById('footerUidDisplay').textContent = `免登入即時連線 • 裝置識別碼：${user.uid}`;
+            startFirestoreListeners();
+          } else {
+            stopFirestoreListeners();
+          }
+        });
+
+        if (initialAuthToken) {
+          await signInWithCustomToken(auth, initialAuthToken);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.warn('Cloud init fallback to local:', err);
+        useCloud = false;
+        updateSyncBadge('local', '本機即時模式');
+      }
+    }
+
+    function getCurrentActorId() {
+      return (state.user && state.user.uid) ? state.user.uid : localDeviceId;
+    }
+
+    // --- QUICK FILL / CLEAR HELPERS FOR BOOKING FORM ---
+    window.applyLastUsedContractorInfo = function () {
+      if (!state.lastUsedContractor) return;
+      document.getElementById('formSubcontractor').value = state.lastUsedContractor.subcontractor || '';
+      if (state.lastUsedContractor.trade) {
+        document.getElementById('formTrade').value = state.lastUsedContractor.trade;
+      }
+      document.getElementById('formContactName').value = state.lastUsedContractor.contactName || '';
+      document.getElementById('formContactPhone').value = state.lastUsedContractor.contactPhone || '';
+      showToast('已帶入上次填寫的分判及聯絡人資料', 'info');
+    };
+
+    window.clearContractorInputs = function () {
+      document.getElementById('formSubcontractor').value = '';
+      document.getElementById('formTrade').value = '';
+      document.getElementById('formContactName').value = '';
+      document.getElementById('formContactPhone').value = '';
+      document.getElementById('formSubcontractor').focus();
+    };
+
+    window.verifyPhoneToUnlockBooking = function () {
+      const bookingId = document.getElementById('bookingId').value;
+      const enteredPhone = document.getElementById('verifyPhoneInput').value.replace(/\s+/g, '');
+      const b = state.bookings.find(item => item.id === bookingId);
+      if (!b) return;
+
+      const recordedPhone = (b.contactPhone || '').replace(/\s+/g, '');
+      if (recordedPhone && enteredPhone === recordedPhone) {
+        state.unlockedBookingIds.add(bookingId);
+        showToast('電話驗證成功！已解鎖此筆預約的修改與取消權限。', 'success');
+        openEditBookingModal(bookingId);
+      } else {
+        showToast('電話號碼與此單登記資料不符，請重新核對或使用管工模式。', 'warning');
+      }
+    };
+
+    // --- FIRESTORE REAL-TIME LISTENERS ---
+    function startFirestoreListeners() {
+      if (!state.user || !db) return;
+      stopFirestoreListeners();
+      updateSyncBadge('syncing', '雲端同步中...');
+
+      const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
+      unsubSettings = onSnapshot(
+        settingsDocRef,
+        async (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data.siteName) state.siteName = data.siteName;
+            if (Array.isArray(data.hoists) && data.hoists.length > 0) {
+              state.hoists = data.hoists;
+            }
+            if (data.foremanPin) {
+              state.foremanPin = String(data.foremanPin);
+            }
+            if (!state.hoists.some(h => h.id === state.selectedHoistId) && state.hoists.length > 0) {
+              state.selectedHoistId = state.hoists[0].id;
+            }
+          } else {
+            try {
+              await setDoc(settingsDocRef, {
+                siteName: state.siteName,
+                hoists: DEFAULT_HOISTS,
+                foremanPin: '8888',
+                updatedAt: Date.now()
+              });
+            } catch (initErr) {
+              console.error('Init settings error:', initErr);
+            }
+          }
+          saveLocalState();
+          renderAll();
+        },
+        (err) => {
+          console.error('Settings snapshot error:', err);
+          updateSyncBadge('local', '本機即時模式');
+        }
+      );
+
+      const bookingsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'hoist_bookings');
+      unsubBookings = onSnapshot(
+        bookingsColRef,
+        (querySnap) => {
+          const items = [];
+          querySnap.forEach((docItem) => {
+            items.push({ id: docItem.id, ...docItem.data() });
+          });
+          state.bookings = items;
+          saveLocalState();
+          updateSyncBadge('live', '雲端即時同步中');
+          renderAll();
+        },
+        (err) => {
+          console.error('Bookings snapshot error:', err);
+          updateSyncBadge('local', '本機即時模式');
+        }
+      );
+    }
+
+    function stopFirestoreListeners() {
+      if (unsubSettings) { unsubSettings(); unsubSettings = null; }
+      if (unsubBookings) { unsubBookings(); unsubBookings = null; }
+    }
+
+    function updateSyncBadge(status, text) {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const label = document.getElementById('syncStatusText');
+      if (!badge || !dot || !label) return;
+      label.textContent = text;
+
+      if (status === 'live' || status === 'local') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      } else if (status === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      }
+    }
+
+    // --- FOREMAN ADMIN MODE (WORKS IN ALL ENVIRONMENTS, ZERO HINTS) ---
+    window.openForemanModal = function () {
+      const pinInput = document.getElementById('foremanPinInput');
+      const errMsg = document.getElementById('foremanErrorMsg');
+      if (pinInput) pinInput.value = '';
+      if (errMsg) errMsg.classList.add('hidden');
+
+      if (state.isForeman) {
+        document.getElementById('foremanUnlockSection').classList.add('hidden');
+        document.getElementById('foremanActiveSection').classList.remove('hidden');
+      } else {
+        document.getElementById('foremanUnlockSection').classList.remove('hidden');
+        document.getElementById('foremanActiveSection').classList.add('hidden');
+      }
+      document.getElementById('foremanModal').classList.remove('hidden');
+      if (!state.isForeman && pinInput) {
+        setTimeout(() => pinInput.focus(), 50);
+      }
+    };
+
+    window.closeForemanModal = function () {
+      document.getElementById('foremanModal').classList.add('hidden');
+    };
+
+    window.unlockForemanMode = function () {
+      const pinInput = document.getElementById('foremanPinInput');
+      const errMsg = document.getElementById('foremanErrorMsg');
+      const entered = pinInput ? pinInput.value.trim() : '';
+      const validPin = String(state.foremanPin || '8888');
+
+      if (entered === validPin) {
+        state.isForeman = true;
+        if (errMsg) errMsg.classList.add('hidden');
+        updateForemanUI();
+        closeForemanModal();
+        renderAll();
+        showToast('管工管理模式已解鎖！', 'success');
+      } else {
+        if (errMsg) errMsg.classList.remove('hidden');
+        if (pinInput) {
+          pinInput.value = '';
+          pinInput.focus();
+        }
+      }
+    };
+
+    window.lockForemanMode = function () {
+      state.isForeman = false;
+      updateForemanUI();
+      closeForemanModal();
+      renderAll();
+      showToast('已鎖定並退出管工管理模式', 'info');
+    };
+
+    window.updateForemanPin = async function () {
+      if (!state.isForeman) return;
+      const newPinInput = document.getElementById('newForemanPinInput');
+      const newPin = newPinInput ? newPinInput.value.trim() : '';
+      if (!newPin || newPin.length < 4) {
+        showToast('新密碼至少需要 4 位數字或字元', 'warning');
+        return;
+      }
+
+      state.foremanPin = newPin;
+      saveLocalState();
+      if (newPinInput) newPinInput.value = '';
+
+      if (useCloud && state.user && db) {
+        try {
+          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
+          await setDoc(settingsDocRef, { foremanPin: newPin }, { merge: true });
+        } catch (err) {
+          console.warn('Cloud pin update skipped:', err);
+        }
+      }
+      showToast('管工密碼已更新', 'success');
+    };
+
+    function updateForemanUI() {
+      const btn = document.getElementById('foremanModeBadgeBtn');
+      const icon = document.getElementById('foremanIcon');
+      const text = document.getElementById('foremanBtnText');
+
+      if (state.isForeman) {
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 bg-amber-500 border-amber-400 text-slate-950 shadow-sm active:scale-95 cursor-pointer';
+        icon.className = 'fa-solid fa-shield-check text-slate-950';
+        text.textContent = '管工模式 (已解鎖)';
+      } else {
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 active:scale-95 cursor-pointer';
+        icon.className = 'fa-solid fa-shield-halved text-slate-400';
+        text.textContent = '管工模式';
+      }
+    }
+
+    // --- TIME & DATE HELPERS ---
+    function timeToMinutes(t) {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function populateTimeSelects() {
+      const startSel = document.getElementById('formStartTime');
+      const endSel = document.getElementById('formEndTime');
+      startSel.innerHTML = '';
+      endSel.innerHTML = '';
+
+      TIME_SLOTS.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        startSel.appendChild(opt);
+      });
+
+      const endTimes = [...TIME_SLOTS.slice(1), END_OF_DAY];
+      endTimes.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        endSel.appendChild(opt);
+      });
+    }
+
+    window.autoAdjustEndTime = function () {
+      const startVal = document.getElementById('formStartTime').value;
+      const endSel = document.getElementById('formEndTime');
+      const startMins = timeToMinutes(startVal);
+      const currentEndMins = timeToMinutes(endSel.value);
+
+      if (currentEndMins <= startMins) {
+        const targetMins = Math.min(startMins + 60, timeToMinutes(END_OF_DAY));
+        endSel.value = minutesToTime(targetMins);
+      }
+    };
+
+    window.onDateChange = function (newDate) {
+      if (!newDate) return;
+      state.selectedDate = newDate;
+      renderAll();
+    };
+
+    window.changeDate = function (deltaDays) {
+      const parts = state.selectedDate.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + deltaDays);
+      state.selectedDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      document.getElementById('dateSelector').value = state.selectedDate;
+      renderAll();
+    };
+
+    window.setRelativeDate = function (offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      state.selectedDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      document.getElementById('dateSelector').value = state.selectedDate;
+      renderAll();
+    };
+
+    // --- RENDERING PIPELINE ---
+    window.renderAll = function () {
+      document.getElementById('siteNameDisplay').textContent = state.siteName;
+      renderHoistTabs();
+      renderKPIs();
+      renderTimeSlotGrid();
+      renderFilterOptions();
+      renderDailyBookingList();
+    };
+
+    function renderHoistTabs() {
+      const container = document.getElementById('hoistTabsContainer');
+      container.innerHTML = '';
+
+      state.hoists.forEach(hoist => {
+        const isSelected = hoist.id === state.selectedHoistId;
+        const isMaint = hoist.status !== 'OPERATIONAL';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          state.selectedHoistId = hoist.id;
+          renderAll();
+        };
+
+        btn.className = `px-4 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap flex items-center gap-2 transition border ${
+          isSelected
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        }`;
+
+        const statusDot = isMaint
+          ? `<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" title="維修保養中"></span>`
+          : `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500" title="正常運作"></span>`;
+
+        btn.innerHTML = `${statusDot}<span>${hoist.name}</span>`;
+        container.appendChild(btn);
+      });
+
+      const currentHoist = state.hoists.find(h => h.id === state.selectedHoistId) || state.hoists[0];
+      if (currentHoist) {
+        const statusBtn = document.getElementById('hoistStatusBtn');
+        if (currentHoist.status === 'OPERATIONAL') {
+          statusBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-2xs bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300';
+          statusBtn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> 正常運作`;
+        } else {
+          statusBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-2xs bg-rose-100 text-rose-800 hover:bg-rose-200 border border-rose-300';
+          statusBtn.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-600"></i> 維修保養中`;
+        }
+
+        document.getElementById('hoistSpecBadge').textContent = `載重: ${currentHoist.capacity} | 服務樓層: ${currentHoist.floors}`;
+        document.getElementById('scheduleTitle').textContent = `${currentHoist.name} - 時段排期表`;
+      }
+    }
+
+    window.toggleCurrentHoistStatus = async function () {
+      if (!state.isForeman) {
+        showToast('請先解鎖「管工管理模式」再切換機組狀態', 'warning');
+        openForemanModal();
+        return;
+      }
+
+      const updatedHoists = state.hoists.map(h => {
+        if (h.id === state.selectedHoistId) {
+          return { ...h, status: h.status === 'OPERATIONAL' ? 'MAINTENANCE' : 'OPERATIONAL' };
+        }
+        return h;
+      });
+
+      state.hoists = updatedHoists;
+      saveLocalState();
+      renderAll();
+
+      if (useCloud && state.user && db) {
+        try {
+          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
+          await setDoc(settingsDocRef, { hoists: updatedHoists, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.warn('Cloud status sync warning:', err);
+        }
+      }
+      showToast('已更新機組狀態', 'success');
+    };
+
+    function renderKPIs() {
+      const dayBookingsForHoist = state.bookings.filter(
+        b => b.date === state.selectedDate && b.hoistId === state.selectedHoistId
+      );
+
+      const normalBookings = dayBookingsForHoist.filter(b => b.type === 'BOOKING');
+      document.getElementById('statTotalBookings').textContent = normalBookings.length;
+
+      let totalMins = 0;
+      dayBookingsForHoist.forEach(b => {
+        totalMins += (timeToMinutes(b.endTime) - timeToMinutes(b.startTime));
+      });
+      const hours = (totalMins / 60).toFixed(1).replace(/\.0$/, '');
+      document.getElementById('statBookedHours').textContent = hours;
+
+      const occupiedSlotsCount = Math.round(totalMins / 30);
+      const availSlots = Math.max(0, TIME_SLOTS.length - occupiedSlotsCount);
+      document.getElementById('statAvailableSlots').textContent = availSlots;
+
+      const allDayBookings = state.bookings.filter(b => b.date === state.selectedDate && b.type === 'BOOKING');
+      if (allDayBookings.length === 0) {
+        document.getElementById('statPeakHours').textContent = '暫無繁忙時段';
+      } else {
+        const slotCounts = {};
+        TIME_SLOTS.forEach(s => slotCounts[s] = 0);
+        allDayBookings.forEach(b => {
+          const sM = timeToMinutes(b.startTime);
+          const eM = timeToMinutes(b.endTime);
+          TIME_SLOTS.forEach(slot => {
+            const slotM = timeToMinutes(slot);
+            if (slotM >= sM && slotM < eM) slotCounts[slot]++;
+          });
+        });
+
+        let maxCount = 0;
+        let peakSlot = '09:00';
+        for (const [slot, count] of Object.entries(slotCounts)) {
+          if (count > maxCount) {
+            maxCount = count;
+            peakSlot = slot;
+          }
+        }
+        const peakEnd = minutesToTime(timeToMinutes(peakSlot) + 60);
+        document.getElementById('statPeakHours').textContent = `${peakSlot} - ${peakEnd}`;
+      }
+    }
+
+    function renderTimeSlotGrid() {
+      const grid = document.getElementById('timeSlotGrid');
+      grid.innerHTML = '';
+
+      const currentHoist = state.hoists.find(h => h.id === state.selectedHoistId);
+      const isHoistDown = currentHoist && currentHoist.status !== 'OPERATIONAL';
+
+      const hoistBookings = state.bookings.filter(
+        b => b.date === state.selectedDate && b.hoistId === state.selectedHoistId
+      );
+
+      const actorId = getCurrentActorId();
+      let i = 0;
+      while (i < TIME_SLOTS.length) {
+        const slotStart = TIME_SLOTS[i];
+        const slotStartMins = timeToMinutes(slotStart);
+        const slotEnd = minutesToTime(slotStartMins + 30);
+
+        const booking = hoistBookings.find(b => {
+          const bStart = timeToMinutes(b.startTime);
+          const bEnd = timeToMinutes(b.endTime);
+          return slotStartMins >= bStart && slotStartMins < bEnd;
+        });
+
+        const isLunch = slotStart === '12:00' || slotStart === '12:30';
+
+        if (booking) {
+          const bEndMins = timeToMinutes(booking.endTime);
+          let spanCount = 0;
+          while (i + spanCount < TIME_SLOTS.length && timeToMinutes(TIME_SLOTS[i + spanCount]) < bEndMins) {
+            spanCount++;
+          }
+
+          const isOwner = (booking.createdByUid === actorId) || state.unlockedBookingIds.has(booking.id);
+          const canEdit = isOwner || state.isForeman;
+
+          const row = document.createElement('div');
+          row.onclick = () => openEditBookingModal(booking.id);
+          row.className = 'p-3 sm:p-4 flex items-stretch gap-3 sm:gap-4 cursor-pointer transition hover:bg-slate-50 group';
+
+          const isMaint = booking.type === 'MAINTENANCE';
+          const isUrgent = booking.priority === 'URGENT';
+
+          row.innerHTML = `
+            <!-- Time Column -->
+            <div class="w-20 sm:w-24 shrink-0 flex flex-col justify-between text-right pr-2 border-r-2 ${isMaint ? 'border-rose-400' : 'border-blue-500'}">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">${booking.startTime}</span>
+              <span class="text-[11px] font-semibold text-slate-400">${spanCount * 0.5} 小時</span>
+              <span class="text-xs font-bold text-slate-500">${booking.endTime}</span>
+            </div>
+
+            <!-- Booking Card Content -->
+            <div class="flex-1 rounded-xl p-3 sm:p-3.5 border transition shadow-2xs ${
+              isMaint
+                ? 'bg-rose-50/90 border-rose-200 group-hover:border-rose-300'
+                : 'bg-blue-50/85 border-blue-200 group-hover:border-blue-400'
+            }">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${isMaint
+                    ? `<span class="px-2 py-0.5 rounded-md text-xs font-extrabold bg-rose-600 text-white"><i class="fa-solid fa-wrench mr-1"></i>檢查/維修</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-xs font-extrabold bg-blue-600 text-white">${booking.trade}</span>`
+                  }
+                  <span class="text-sm sm:text-base font-extrabold text-slate-900">
+                    ${isMaint ? booking.maintReason : booking.subcontractor}
+                  </span>
+                  ${isUrgent ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-400 text-slate-950">🔥 急用</span>` : ''}
+                  ${isOwner ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-800 text-amber-300">可修改</span>` : ''}
+                </div>
+                <span class="text-xs font-bold ${canEdit ? 'text-blue-700' : 'text-slate-500'} flex items-center gap-1">
+                  ${canEdit ? '<i class="fa-regular fa-pen-to-square"></i> 修改' : '<i class="fa-regular fa-eye"></i> 詳情'}
+                </span>
+              </div>
+
+              ${!isMaint ? `
+                <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
+                  <div class="flex items-center gap-1.5 font-semibold">
+                    <i class="fa-solid fa-box text-blue-600 w-3.5 text-center"></i>
+                    <span>物料：${booking.material}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 font-semibold">
+                    <i class="fa-solid fa-stairs text-blue-600 w-3.5 text-center"></i>
+                    <span>樓層：${booking.floors}</span>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="mt-2 pt-2 border-t ${isMaint ? 'border-rose-200/70' : 'border-blue-200/70'} flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="text-slate-600 font-medium">
+                  ${booking.remarks ? `<i class="fa-regular fa-comment-dots mr-1 text-slate-400"></i>${booking.remarks}` : '<span class="text-slate-400">無額外備註</span>'}
+                </div>
+                ${!isMaint && booking.contactName ? `
+                  <div class="flex items-center gap-2 font-bold text-slate-800">
+                    <span><i class="fa-solid fa-user-helmet-safety text-slate-500 mr-1"></i>${booking.contactName}</span>
+                    ${booking.contactPhone ? `
+                      <a href="tel:${booking.contactPhone}" onclick="event.stopPropagation()" class="bg-white hover:bg-emerald-50 text-slate-900 border border-slate-300 hover:border-emerald-400 px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1 transition shadow-2xs">
+                        <i class="fa-solid fa-phone text-emerald-600 text-[10px]"></i>${booking.contactPhone}
+                      </a>
+                    ` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+
+          grid.appendChild(row);
+          i += spanCount;
+        } else {
+          const row = document.createElement('div');
+          row.onclick = () => {
+            if (isHoistDown) {
+              showToast('此開士機現正處於維修保養狀態，請選擇其他機組。', 'warning');
+              return;
+            }
+            openBookingModal(slotStart);
+          };
+
+          row.className = `px-3 sm:px-4 py-2.5 flex items-center gap-3 sm:gap-4 transition ${
+            isHoistDown
+              ? 'bg-slate-50/70 opacity-60 cursor-not-allowed'
+              : 'cursor-pointer hover:bg-emerald-50/60 group'
+          } ${isLunch ? 'bg-slate-100/80' : ''}`;
+
+          row.innerHTML = `
+            <div class="w-20 sm:w-24 shrink-0 text-right pr-2 border-r-2 border-slate-200 group-hover:border-emerald-400">
+              <span class="text-xs sm:text-sm font-bold text-slate-600">${slotStart}</span>
+              <span class="block text-[11px] text-slate-400">${slotEnd}</span>
+            </div>
+
+            <div class="flex-1 flex items-center justify-between py-1.5 px-3 rounded-xl border border-dashed ${
+              isHoistDown
+                ? 'border-slate-300 text-slate-400'
+                : isLunch
+                  ? 'border-slate-300 bg-slate-200/50 group-hover:bg-emerald-100/60 group-hover:border-emerald-400'
+                  : 'border-emerald-300/80 bg-emerald-50/30 group-hover:bg-emerald-100/60 group-hover:border-emerald-400'
+            }">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${isHoistDown ? 'bg-slate-400' : 'bg-emerald-500'}"></span>
+                <span class="text-xs sm:text-sm font-bold ${isHoistDown ? 'text-slate-400' : 'text-emerald-800'}">
+                  ${isHoistDown ? '機組暫停服務' : '可預約時段'}
+                </span>
+                ${isLunch ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 border border-slate-300"><i class="fa-solid fa-utensils mr-1"></i>午飯時段 (可緊急預約)</span>` : ''}
+              </div>
+
+              ${!isHoistDown ? `
+                <span class="text-xs font-extrabold text-emerald-700 group-hover:translate-x-0.5 transition flex items-center gap-1 shrink-0">
+                  <i class="fa-solid fa-plus"></i> 預約
+                </span>
+              ` : ''}
+            </div>
+          `;
+
+          grid.appendChild(row);
+          i++;
+        }
+      }
+    }
+
+    function renderFilterOptions() {
+      const hoistSel = document.getElementById('filterHoist');
+      const subSel = document.getElementById('filterSubcontractor');
+
+      const prevHoist = hoistSel.value;
+      const prevSub = subSel.value;
+
+      hoistSel.innerHTML = '<option value="ALL">全部開士機</option>';
+      state.hoists.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h.id;
+        opt.textContent = h.name;
+        hoistSel.appendChild(opt);
+      });
+      if ([...hoistSel.options].some(o => o.value === prevHoist)) hoistSel.value = prevHoist;
+
+      const dayBookings = state.bookings.filter(b => b.date === state.selectedDate);
+      const uniqueSubs = [...new Set(dayBookings.map(b => b.type === 'MAINTENANCE' ? '檢查/維修' : b.subcontractor))];
+
+      subSel.innerHTML = '<option value="ALL">全部判頭 / 項目</option>';
+      uniqueSubs.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        subSel.appendChild(opt);
+      });
+      if ([...subSel.options].some(o => o.value === prevSub)) subSel.value = prevSub;
+    }
+
+    function renderDailyBookingList() {
+      const container = document.getElementById('dailyBookingList');
+      const filterHoist = document.getElementById('filterHoist').value;
+      const filterSub = document.getElementById('filterSubcontractor').value;
+
+      let list = state.bookings.filter(b => b.date === state.selectedDate);
+
+      if (filterHoist !== 'ALL') list = list.filter(b => b.hoistId === filterHoist);
+      if (filterSub !== 'ALL') {
+        list = list.filter(b => (b.type === 'MAINTENANCE' ? '檢查/維修' : b.subcontractor) === filterSub);
+      }
+
+      list.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+      document.getElementById('filteredListCount').textContent = `${list.length} 項`;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-regular fa-calendar-xmark text-xl"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-600">此篩選條件下暫無預約紀錄</p>
+            <p class="text-xs text-slate-400 mt-1">點擊上方「新增預約」或直接於左側時段表落單</p>
+          </div>
+        `;
+        return;
+      }
+
+      const actorId = getCurrentActorId();
+      container.innerHTML = '';
+      list.forEach(b => {
+        const hoist = state.hoists.find(h => h.id === b.hoistId);
+        const hoistName = hoist ? hoist.name : '未知機組';
+        const isMaint = b.type === 'MAINTENANCE';
+        const isOwner = (b.createdByUid === actorId) || state.unlockedBookingIds.has(b.id);
+
+        const card = document.createElement('div');
+        card.onclick = () => openEditBookingModal(b.id);
+        card.className = 'p-3.5 rounded-xl border border-slate-200 hover:border-amber-400 bg-slate-50/50 hover:bg-white cursor-pointer transition shadow-2xs space-y-2';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-slate-800 text-amber-400">
+                ${b.startTime} - ${b.endTime}
+              </span>
+              ${isOwner ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900">可修改</span>` : ''}
+            </div>
+            <span class="text-xs font-bold text-slate-500 truncate">${hoistName}</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-extrabold text-slate-900 truncate">
+              ${isMaint ? `<span class="text-rose-600">[維修檢查]</span> ${b.maintReason}` : b.subcontractor}
+            </p>
+            ${b.priority === 'URGENT' ? `<span class="shrink-0 text-[11px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">🔥 急用</span>` : ''}
+          </div>
+
+          ${!isMaint ? `
+            <div class="text-xs text-slate-600 flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-200/60">
+              <span class="truncate max-w-[55%]"><i class="fa-solid fa-box text-slate-400 mr-1"></i>${b.material}</span>
+              <span class="font-bold text-slate-700">${b.floors}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 flex items-center justify-between">
+              <span><i class="fa-solid fa-user mr-1"></i>${b.contactName || '未填寫'}</span>
+              <span><i class="fa-solid fa-phone mr-1"></i>${b.contactPhone || ''}</span>
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // --- BOOKING MODAL & SAVE LOGIC (CLOUD + LOCAL) ---
+    window.setFormBookingType = function (type) {
+      document.getElementById('bookingType').value = type;
+      const bBtn = document.getElementById('typeBookingBtn');
+      const mBtn = document.getElementById('typeMaintBtn');
+      const subFields = document.getElementById('subcontractorFields');
+      const maintFields = document.getElementById('maintenanceFields');
+
+      if (type === 'BOOKING') {
+        bBtn.className = 'py-2 px-3 rounded-lg text-xs font-extrabold transition bg-white text-slate-900 shadow-xs';
+        mBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        subFields.classList.remove('hidden');
+        maintFields.classList.add('hidden');
+      } else {
+        mBtn.className = 'py-2 px-3 rounded-lg text-xs font-extrabold transition bg-white text-rose-700 shadow-xs';
+        bBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        subFields.classList.add('hidden');
+        maintFields.classList.remove('hidden');
+      }
+    };
+
+    function populateModalHoistSelect() {
+      const sel = document.getElementById('formHoistId');
+      sel.innerHTML = '';
+      state.hoists.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h.id;
+        opt.textContent = h.name;
+        sel.appendChild(opt);
+      });
+    }
+
+    function setFormReadOnly(isReadOnly) {
+      const form = document.getElementById('bookingForm');
+      const inputs = form.querySelectorAll('input, select');
+      inputs.forEach(el => {
+        if (el.type !== 'hidden') el.disabled = isReadOnly;
+      });
+
+      document.getElementById('bookingTypeSelectorWrapper').classList.toggle('hidden', isReadOnly);
+      document.getElementById('saveBookingSubmitBtn').classList.toggle('hidden', isReadOnly);
+      document.getElementById('readOnlyBanner').classList.toggle('hidden', !isReadOnly);
+    }
+
+    window.openBookingModal = function (prefillStartTime = '09:00') {
+      document.getElementById('bookingForm').reset();
+      document.getElementById('bookingId').value = '';
+      document.getElementById('bookingModalTitle').textContent = '新增開士機預約';
+      document.getElementById('bookingCreatorBadge').classList.add('hidden');
+      document.getElementById('deleteBookingBtn').classList.add('hidden');
+      document.getElementById('formErrorBox').classList.add('hidden');
+      document.getElementById('modalCallLink').classList.add('hidden');
+
+      document.getElementById('quickFillHelperBar').classList.remove('hidden');
+      document.getElementById('fillLastUsedBtn').classList.toggle('hidden', !state.lastUsedContractor);
+
+      setFormReadOnly(false);
+      setFormBookingType('BOOKING');
+      populateModalHoistSelect();
+
+      document.getElementById('formDate').value = state.selectedDate;
+      document.getElementById('formHoistId').value = state.selectedHoistId;
+      document.getElementById('formStartTime').value = prefillStartTime;
+      autoAdjustEndTime();
+
+      document.getElementById('bookingModal').classList.remove('hidden');
+    };
+
+    window.openEditBookingModal = function (bookingId) {
+      const b = state.bookings.find(item => item.id === bookingId);
+      if (!b) return;
+
+      const actorId = getCurrentActorId();
+      const isOwner = (b.createdByUid === actorId) || state.unlockedBookingIds.has(b.id);
+      const canEdit = isOwner || state.isForeman;
+
+      document.getElementById('bookingForm').reset();
+      document.getElementById('bookingId').value = b.id;
+      document.getElementById('bookingModalTitle').textContent = canEdit ? '修改預約排期' : '查看預約詳情';
+      document.getElementById('quickFillHelperBar').classList.add('hidden');
+      document.getElementById('verifyPhoneInput').value = '';
+
+      const creatorBadge = document.getElementById('bookingCreatorBadge');
+      creatorBadge.textContent = `登記分判：${b.subcontractor || '系統'} ${b.contactName ? `(${b.contactName})` : ''}`;
+      creatorBadge.classList.remove('hidden');
+
+      document.getElementById('deleteBookingBtn').classList.toggle('hidden', !canEdit);
+      document.getElementById('formErrorBox').classList.add('hidden');
+
+      populateModalHoistSelect();
+      setFormBookingType(b.type || 'BOOKING');
+      setFormReadOnly(!canEdit);
+
+      document.getElementById('formDate').value = b.date;
+      document.getElementById('formHoistId').value = b.hoistId;
+      document.getElementById('formStartTime').value = b.startTime;
+      document.getElementById('formEndTime').value = b.endTime;
+      document.getElementById('formPriority').value = b.priority || 'NORMAL';
+      document.getElementById('formRemarks').value = b.remarks || '';
+
+      const callLink = document.getElementById('modalCallLink');
+      if (b.type === 'MAINTENANCE') {
+        document.getElementById('formMaintReason').value = b.maintReason || '';
+        callLink.classList.add('hidden');
+      } else {
+        document.getElementById('formSubcontractor').value = b.subcontractor || '';
+        document.getElementById('formTrade').value = b.trade || '';
+        document.getElementById('formMaterial').value = b.material || '';
+        document.getElementById('formFloors').value = b.floors || '';
+        document.getElementById('formContactName').value = b.contactName || '';
+        document.getElementById('formContactPhone').value = b.contactPhone || '';
+
+        if (b.contactPhone) {
+          callLink.href = `tel:${b.contactPhone}`;
+          callLink.classList.remove('hidden');
+        } else {
+          callLink.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('bookingModal').classList.remove('hidden');
+    };
+
+    window.closeBookingModal = function () {
+      document.getElementById('bookingModal').classList.add('hidden');
+    };
+
+    function showFormError(msg) {
+      const box = document.getElementById('formErrorBox');
+      document.getElementById('formErrorText').textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    window.handleBookingSubmit = async function (e) {
+      e.preventDefault();
+      document.getElementById('formErrorBox').classList.add('hidden');
+
+      const id = document.getElementById('bookingId').value;
+      const type = document.getElementById('bookingType').value;
+      const date = document.getElementById('formDate').value;
+      const hoistId = document.getElementById('formHoistId').value;
+      const startTime = document.getElementById('formStartTime').value;
+      const endTime = document.getElementById('formEndTime').value;
+      const priority = document.getElementById('formPriority').value;
+      const remarks = document.getElementById('formRemarks').value.trim();
+
+      const startMins = timeToMinutes(startTime);
+      const endMins = timeToMinutes(endTime);
+      const dayStartMins = timeToMinutes(START_OF_DAY);
+      const dayEndMins = timeToMinutes(END_OF_DAY);
+
+      if (startMins < dayStartMins || endMins > dayEndMins) {
+        showFormError(`預約時間必須介乎每日運作時間 ${START_OF_DAY} 至 ${END_OF_DAY} 之間！`);
+        return;
+      }
+
+      if (endMins <= startMins) {
+        showFormError('結束時間必須遲於開始時間！');
+        return;
+      }
+
+      if (type === 'MAINTENANCE' && !state.isForeman) {
+        showFormError('鎖定「檢查 / 維修」時段需要解鎖管工管理模式！');
+        return;
+      }
+
+      const bookingDocId = id || `bk_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const existingBooking = id ? state.bookings.find(b => b.id === id) : null;
+
+      let payload = {
+        id: bookingDocId,
+        type,
+        date,
+        hoistId,
+        startTime,
+        endTime,
+        priority,
+        remarks,
+        createdByUid: existingBooking ? existingBooking.createdByUid : getCurrentActorId(),
+        updatedAt: Date.now()
+      };
+
+      if (type === 'BOOKING') {
+        const subcontractor = document.getElementById('formSubcontractor').value.trim();
+        const trade = document.getElementById('formTrade').value.trim();
+        const material = document.getElementById('formMaterial').value.trim();
+        const floors = document.getElementById('formFloors').value.trim();
+        const contactName = document.getElementById('formContactName').value.trim();
+        const contactPhone = document.getElementById('formContactPhone').value.trim();
+
+        if (!subcontractor) {
+          showFormError('請填寫「分判商 / 公司名稱」！');
+          document.getElementById('formSubcontractor').focus();
+          return;
+        }
+        if (!trade) {
+          showFormError('請填寫「工種分類」！');
+          document.getElementById('formTrade').focus();
+          return;
+        }
+        if (!contactName) {
+          showFormError('請填寫「現場聯絡人」姓名！');
+          document.getElementById('formContactName').focus();
+          return;
+        }
+        if (!contactPhone) {
+          showFormError('請填寫「聯絡電話」以便地盤聯絡及日後驗證修改！');
+          document.getElementById('formContactPhone').focus();
+          return;
+        }
+        if (!material || !floors) {
+          showFormError('請填寫「物料種類及數量」以及「起卸樓層」！');
+          return;
+        }
+
+        state.lastUsedContractor = { subcontractor, trade, contactName, contactPhone };
+
+        Object.assign(payload, {
+          subcontractor,
+          trade,
+          material,
+          floors,
+          contactName,
+          contactPhone,
+          createdByName: `${subcontractor} (${contactName})`
+        });
+      } else {
+        const maintReason = document.getElementById('formMaintReason').value.trim();
+        if (!maintReason) {
+          showFormError('請填寫檢查或維修鎖定原因！');
+          return;
+        }
+        payload.maintReason = maintReason;
+        payload.createdByName = '管工 / 機電維修';
+      }
+
+      // Conflict check
+      const conflict = state.bookings.find(existing => {
+        if (existing.id === bookingDocId) return false;
+        if (existing.date !== date || existing.hoistId !== hoistId) return false;
+        const exStart = timeToMinutes(existing.startTime);
+        const exEnd = timeToMinutes(existing.endTime);
+        return startMins < exEnd && endMins > exStart;
+      });
+
+      if (conflict) {
+        const conflictOwner = conflict.type === 'MAINTENANCE'
+          ? `檢查/維修 (${conflict.maintReason})`
+          : `${conflict.subcontractor} (${conflict.trade})`;
+        showFormError(`時段衝突！該時段剛已被「${conflictOwner}」預約 (${conflict.startTime}-${conflict.endTime})。`);
+        return;
+      }
+
+      const submitBtn = document.getElementById('saveBookingSubmitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>儲存中...`;
+
+      try {
+        if (useCloud && state.user && db) {
+          const lockDocId = `${date}_${hoistId}`;
+          const lockRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_locks', lockDocId);
+          const bookingRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_bookings', bookingDocId);
+
+          await runTransaction(db, async (transaction) => {
+            const lockSnap = await transaction.get(lockRef);
+            let slotsMap = lockSnap.exists() ? (lockSnap.data().slots || {}) : {};
+
+            for (const [slotKey, ownerBookingId] of Object.entries(slotsMap)) {
+              if (ownerBookingId === bookingDocId) {
+                delete slotsMap[slotKey];
+              }
+            }
+
+            const requestedSlots = [];
+            for (let m = startMins; m < endMins; m += 30) {
+              const sKey = minutesToTime(m);
+              if (slotsMap[sKey] && slotsMap[sKey] !== bookingDocId) {
+                throw new Error('SLOT_TAKEN');
+              }
+              requestedSlots.push(sKey);
+            }
+
+            requestedSlots.forEach(sKey => {
+              slotsMap[sKey] = bookingDocId;
+            });
+
+            transaction.set(lockRef, { slots: slotsMap, updatedAt: Date.now() }, { merge: true });
+            transaction.set(bookingRef, payload);
+          });
+        }
+
+        // Always update local state immediately
+        const idx = state.bookings.findIndex(b => b.id === bookingDocId);
+        if (idx >= 0) {
+          state.bookings[idx] = payload;
+        } else {
+          state.bookings.push(payload);
+        }
+        saveLocalState();
+
+        state.selectedDate = date;
+        state.selectedHoistId = hoistId;
+        document.getElementById('dateSelector').value = date;
+
+        closeBookingModal();
+        renderAll();
+        showToast(id ? '已更新預約排期！' : '預約成功！排期表已即時更新。', 'success');
+      } catch (err) {
+        console.error('Booking save error:', err);
+        if (err.message === 'SLOT_TAKEN') {
+          showFormError('手慢一步！該時段剛被其他判頭搶先預約，時間表已為你刷新。');
+        } else {
+          showFormError('儲存失敗，請稍後再試。');
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i class="fa-solid fa-check mr-1"></i>確認儲存`;
+      }
+    };
+
+    window.deleteCurrentBooking = async function () {
+      const id = document.getElementById('bookingId').value;
+      if (!id) return;
+
+      const b = state.bookings.find(item => item.id === id);
+      if (!b) return;
+
+      const isOwner = (b.createdByUid === getCurrentActorId()) || state.unlockedBookingIds.has(b.id);
+      if (!isOwner && !state.isForeman) {
+        showToast('請先輸入登記聯絡電話解鎖或開啟管工模式！', 'warning');
+        return;
+      }
+
+      try {
+        if (useCloud && state.user && db) {
+          const lockDocId = `${b.date}_${b.hoistId}`;
+          const lockRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_locks', lockDocId);
+          const bookingRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_bookings', id);
+
+          await runTransaction(db, async (transaction) => {
+            const lockSnap = await transaction.get(lockRef);
+            if (lockSnap.exists()) {
+              const slotsMap = lockSnap.data().slots || {};
+              for (const [sKey, ownerId] of Object.entries(slotsMap)) {
+                if (ownerId === id) {
+                  delete slotsMap[sKey];
+                }
+              }
+              transaction.set(lockRef, { slots: slotsMap, updatedAt: Date.now() }, { merge: true });
+            }
+            transaction.delete(bookingRef);
+          });
+        }
+
+        state.bookings = state.bookings.filter(item => item.id !== id);
+        saveLocalState();
+        closeBookingModal();
+        renderAll();
+        showToast('已取消該項預約並釋出時段', 'info');
+      } catch (err) {
+        console.error('Delete booking error:', err);
+        showToast('取消預約失敗，請稍後再試', 'warning');
+      }
+    };
+
+    // --- HOIST & SITE SETTINGS MODAL ---
+    window.openHoistModal = function () {
+      document.getElementById('editSiteNameInput').value = state.siteName;
+      document.getElementById('hoistModalForemanNotice').classList.toggle('hidden', state.isForeman);
+      renderManageHoistList();
+      document.getElementById('hoistModal').classList.remove('hidden');
+    };
+
+    window.closeHoistModal = function () {
+      document.getElementById('hoistModal').classList.add('hidden');
+    };
+
+    window.saveSiteName = async function () {
+      const val = document.getElementById('editSiteNameInput').value.trim();
+      if (!val) return;
+      state.siteName = val;
+      saveLocalState();
+      renderAll();
+
+      if (useCloud && state.user && db) {
+        try {
+          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
+          await setDoc(settingsDocRef, { siteName: val, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.warn('Cloud siteName sync warning:', err);
+        }
+      }
+      showToast('地盤名稱已更新', 'success');
+    };
+
+    function renderManageHoistList() {
+      const container = document.getElementById('manageHoistList');
+      container.innerHTML = '';
+
+      state.hoists.forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs';
+        div.innerHTML = `
+          <div>
+            <p class="font-extrabold text-slate-900">${h.name}</p>
+            <p class="text-slate-500 mt-0.5">${h.capacity} | ${h.floors}</p>
+          </div>
+          ${state.hoists.length > 1 ? `
+            <button type="button" onclick="removeHoist('${h.id}')" class="text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold transition">
+              移除
+            </button>
+          ` : `<span class="text-slate-400 px-2">預設機組</span>`}
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    window.addNewHoist = async function () {
+      const name = document.getElementById('newHoistName').value.trim();
+      const capacity = document.getElementById('newHoistCapacity').value.trim() || '2,000 kg';
+      const floors = document.getElementById('newHoistFloors').value.trim() || 'G/F - 30/F';
+
+      if (!name) {
+        showToast('請輸入開士機名稱', 'warning');
+        return;
+      }
+
+      const newHoist = {
+        id: 'h_' + Date.now(),
+        name,
+        capacity,
+        floors,
+        status: 'OPERATIONAL'
+      };
+
+      const updatedHoists = [...state.hoists, newHoist];
+      state.hoists = updatedHoists;
+      saveLocalState();
+
+      document.getElementById('newHoistName').value = '';
+      document.getElementById('newHoistCapacity').value = '';
+      document.getElementById('newHoistFloors').value = '';
+      renderManageHoistList();
+      renderAll();
+
+      if (useCloud && state.user && db) {
+        try {
+          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
+          await setDoc(settingsDocRef, { hoists: updatedHoists, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.warn('Cloud add hoist sync warning:', err);
+        }
+      }
+      showToast(`已新增「${name}」`, 'success');
+    };
+
+    window.removeHoist = async function (hoistId) {
+      if (state.hoists.length <= 1) return;
+      if (!state.isForeman) {
+        showToast('移除開士機需要先解鎖「管工管理模式」', 'warning');
+        return;
+      }
+
+      const updatedHoists = state.hoists.filter(h => h.id !== hoistId);
+      state.hoists = updatedHoists;
+      if (state.selectedHoistId === hoistId) {
+        state.selectedHoistId = updatedHoists[0].id;
+      }
+      saveLocalState();
+      renderManageHoistList();
+      renderAll();
+
+      if (useCloud && state.user && db) {
+        try {
+          const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'hoist_settings', 'main');
+          await setDoc(settingsDocRef, { hoists: updatedHoists, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.warn('Cloud remove hoist sync warning:', err);
+        }
+      }
+      showToast('已移除開士機', 'info');
+    };
+
+    // --- WHATSAPP SCHEDULE GENERATOR & CLIPBOARD ---
+    function generateWhatsAppText() {
+      const dateStr = state.selectedDate;
+      const dayBookings = state.bookings.filter(b => b.date === dateStr);
+
+      let lines = [];
+      lines.push(`🏗️ *【${state.siteName.split('|')[0].trim()}】開士機排期表*`);
+      lines.push(`📅 日期：${dateStr}`);
+      lines.push(`━━━━━━━━━━━━━━━━━━`);
+
+      state.hoists.forEach(hoist => {
+        const statusLabel = hoist.status === 'OPERATIONAL' ? '🟢正常' : '🔴維修中';
+        lines.push(`\n升降機：*${hoist.name}* (${statusLabel})`);
+
+        const hBookings = dayBookings
+          .filter(b => b.hoistId === hoist.id)
+          .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+        if (hBookings.length === 0) {
+          lines.push(`  • 全日暫無預約 (自由時段)`);
+        } else {
+          hBookings.forEach(b => {
+            if (b.type === 'MAINTENANCE') {
+              lines.push(`  🔧 ${b.startTime}-${b.endTime} | *例行檢查/維修* (${b.maintReason})`);
+            } else {
+              const urgentTag = b.priority === 'URGENT' ? ' [🔥急用]' : '';
+              const contactInfo = b.contactName ? ` - ${b.contactName}${b.contactPhone ? ` (${b.contactPhone})` : ''}` : '';
+              lines.push(`  ⏰ ${b.startTime}-${b.endTime} | *${b.subcontractor}* (${b.trade})${urgentTag}`);
+              lines.push(`     📦 ${b.material} (${b.floors})${contactInfo}`);
+            }
+          });
+        }
+      });
+
+      lines.push(`\n━━━━━━━━━━━━━━━━━━`);
+      lines.push(`⚠️ *地盤溫馨提示*：請各判頭準時到場交收物料，嚴禁超載及運載未經許可之危險品。如需改期請盡早於系統修改或通知管工。`);
+
+      return lines.join('\n');
+    }
+
+    window.copyWhatsAppSchedule = function () {
+      const text = generateWhatsAppText();
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('已複製 WhatsApp 排期表！可直接貼上群組發送。', 'success');
+      } catch (err) {
+        showToast('複製失敗，請點擊「預覽」手動複製。', 'warning');
+      }
+      document.body.removeChild(textArea);
+    };
+
+    window.previewWhatsAppModal = function () {
+      document.getElementById('whatsappPreviewText').textContent = generateWhatsAppText();
+      document.getElementById('whatsappPreviewModal').classList.remove('hidden');
+    };
+
+    window.closeWhatsAppModal = function () {
+      document.getElementById('whatsappPreviewModal').classList.add('hidden');
+    };
+
+    // --- TOAST NOTIFICATIONS ---
+    window.showToast = function (message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-slate-900 text-white border-l-4 border-emerald-400',
+        warning: 'bg-slate-900 text-white border-l-4 border-amber-400',
+        info: 'bg-slate-900 text-white border-l-4 border-blue-400'
+      };
+
+      const icons = {
+        success: '<i class="fa-solid fa-circle-check text-emerald-400"></i>',
+        warning: '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>',
+        info: '<i class="fa-solid fa-circle-info text-blue-400"></i>'
+      };
+
+      toast.className = `${styles[type] || styles.success} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 max-w-sm transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `${icons[type] || icons.success}<span>${message}</span>`;
+
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    };
+
+    // --- BOOTSTRAP ---
+    window.onload = function () {
+      document.getElementById('dateSelector').value = state.selectedDate;
+      populateTimeSelects();
+      initBackend();
+    };
+  </script>
+</body>
+</html>
