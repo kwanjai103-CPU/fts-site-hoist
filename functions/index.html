@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>地盤開士機雲端多人預約系統 | Material Hoist Live Booking</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            site: {
+              dark: '#0f172a',
+              navy: '#1e293b',
+              amber: '#f59e0b',
+              orange: '#ea580c',
+              yellow: '#facc15',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f59e0b,
+        #f59e0b 10px,
+        #1e293b 10px,
+        #1e293b 20px
+      );
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- Top Industrial Hazard Accent Bar -->
+  <div class="h-1.5 w-full hazard-stripe"></div>
+
+  <!-- Main Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col gap-3">
+        <!-- Top Row: Brand + Mode Badge & Foreman Mode -->
+        <div class="flex items-center justify-between gap-2">
+          <!-- Brand / Site Title -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="bg-amber-500 text-slate-950 p-2 sm:p-2.5 rounded-xl shadow-md flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-elevator text-lg sm:text-xl"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">開士機雲端預約系統</h1>
+                <!-- Live Sync Badge -->
+                <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+                  <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping" id="syncStatusDot"></span>
+                  <span id="syncStatusText">連線中...</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 truncate" id="siteNameDisplay">啟德發展區 1B2 地盤 | 物料升降機調度</p>
+            </div>
+          </div>
+
+          <!-- Right Side: Direct Booking Mode Pill + Manual Sync + Foreman Mode Pill -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="manualSyncNow()" title="立即同步最新排期" class="px-2.5 py-2 rounded-xl text-xs font-extrabold border border-slate-700 bg-slate-800 hover:bg-slate-700 text-emerald-300 flex items-center gap-1.5 active:scale-95 transition cursor-pointer">
+              <i class="fa-solid fa-arrows-rotate" id="manualSyncIcon"></i>
+              <span class="hidden sm:inline">同步</span>
+            </button>
+
+            <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+              <i class="fa-solid fa-bolt text-emerald-400"></i>
+              <span>免登入即時預約模式</span>
+            </span>
+
+            <!-- Foreman Mode Toggle Button -->
+            <button type="button" onclick="openForemanModal()" id="foremanModeBadgeBtn" class="px-3 py-2 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 active:scale-95 cursor-pointer">
+              <i class="fa-solid fa-shield-halved text-slate-400" id="foremanIcon"></i>
+              <span id="foremanBtnText">管工模式</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Second Row: Date Controls & Primary Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+          <!-- Date Navigation -->
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 flex-1 sm:flex-initial justify-between sm:justify-start">
+            <button type="button" onclick="changeDate(-1)" title="前一日" class="p-2 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition">
+              <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+            <div class="flex items-center gap-1.5 px-2">
+              <i class="fa-regular fa-calendar text-amber-400 text-sm"></i>
+              <input type="date" id="dateSelector" onchange="onDateChange(this.value)" class="bg-transparent text-white text-sm font-semibold focus:outline-none cursor-pointer [color-scheme:dark]" />
+            </div>
+            <button type="button" onclick="changeDate(1)" title="下一日" class="p-2 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition">
+              <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+            <div class="flex items-center gap-1 ml-1">
+              <button type="button" onclick="setRelativeDate(0)" class="px-2.5 py-1 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-amber-300 rounded-lg transition">
+                今天
+              </button>
+              <button type="button" onclick="setRelativeDate(1)" class="px-2.5 py-1 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg transition">
+                明天
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button type="button" onclick="openBookingModal()" class="flex-1 sm:flex-initial bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>新增預約</span>
+            </button>
+
+            <button type="button" onclick="openHoistModal()" title="機組與地盤設定" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-gear text-amber-400"></i>
+              <span>機組與設定</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Hoist Selector Tabs & Status Toggle -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-
